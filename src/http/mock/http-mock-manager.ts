@@ -4,6 +4,7 @@ import { UcClientError } from '../../core/errors/uc-client-error';
 import { NetworkError } from '../errors/network-error';
 import type { AdapterHttpResponse } from '../transport/adapter-types';
 
+import { sanitizeUrlForHistory } from './history-sanitize';
 import { waitWithAbort } from './mock-delay';
 import { matchesHttpMockDefinition } from './match-request';
 import { mockResponseToAdapter } from './mock-response';
@@ -58,7 +59,10 @@ export function createHttpMockExecutor(
   const historyEntries: HttpMockHistoryEntry[] = [];
 
   function pushHistory(entry: HttpMockHistoryEntry): void {
-    historyEntries.push(entry);
+    historyEntries.push({
+      ...entry,
+      url: sanitizeUrlForHistory(entry.url),
+    });
     while (historyEntries.length > maxHistory) {
       historyEntries.shift();
     }
