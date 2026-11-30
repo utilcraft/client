@@ -1,0 +1,11 @@
+export const HttpErrorCode = {
+  HTTP_ERROR: 'HTTP_ERROR',
+  NETWORK_ERROR: 'NETWORK_ERROR',
+  TIMEOUT_ERROR: 'TIMEOUT_ERROR',
+  FETCH_UNAVAILABLE: 'FETCH_UNAVAILABLE',
+  REQUEST_ABORTED: 'REQUEST_ABORTED',
+  INVALID_REQUEST: 'INVALID_REQUEST',
+  PARSE_ERROR: 'PARSE_ERROR',
+} as const;
+
+export type HttpErrorCode = (typeof HttpErrorCode)[keyof typeof HttpErrorCode];
