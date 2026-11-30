@@ -1,12 +1,12 @@
 import {
   DEFAULT_VALIDATE_STATUS,
-  type CreateApiConfig,
-  type NormalizedApiConfig,
+  type CreateHttpClientConfig,
+  type NormalizedHttpClientConfig,
 } from './api-config';
 
-export function normalizeApiConfig(
-  config: CreateApiConfig = {},
-): NormalizedApiConfig {
+export function normalizeHttpClientConfig(
+  config: CreateHttpClientConfig = {},
+): NormalizedHttpClientConfig {
   return {
     baseURL: config.baseURL,
     timeout: config.timeout,

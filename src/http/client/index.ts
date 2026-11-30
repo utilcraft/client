@@ -1,2 +1,2 @@
-export { createApi } from './create-api';
-export { ApiClient } from './api-client';
+export { createHttpClient } from './create-http-client';
+export { HttpClient } from './http-client';

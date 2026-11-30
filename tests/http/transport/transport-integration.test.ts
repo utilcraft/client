@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createApi } from '../../../src/http/client/create-api';
+import { createHttpClient } from '../../../src/http/client/create-http-client';
 import { HttpErrorCode } from '../../../src/http/errors';
 import type {
   HttpAdapter,
@@ -35,7 +35,7 @@ describe('transport selection integration', () => {
       vi.fn(() => xhr),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const response = await api.post<{ uploaded: boolean }>(
       '/files',
       new FormData(),
@@ -53,7 +53,7 @@ describe('transport selection integration', () => {
     installFetchMock(() => new Response('ok', { status: 200 }));
     vi.stubGlobal('XMLHttpRequest', undefined);
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
 
     await expect(
       api.post('/files', new FormData(), {
@@ -74,7 +74,7 @@ describe('transport selection integration', () => {
         ),
     };
 
-    const api = createApi({
+    const api = createHttpClient({
       baseURL: 'https://api.example.com',
       adapter,
     });

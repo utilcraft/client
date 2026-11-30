@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CoreErrorCode, UcClientError } from '../../../src/core/errors';
-import { createApi } from '../../../src/http/client/create-api';
+import { createHttpClient } from '../../../src/http/client/create-http-client';
 import { HttpErrorCode, NetworkError } from '../../../src/http/errors';
 import type { HttpResponse } from '../../../src/http/request/request-types';
 import { installFetchMock, uninstallFetchMock } from '../helpers/mock-fetch';
@@ -17,7 +17,7 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     api.interceptors.request.use(async (config) => {
       order.push('first');
       return { ...config, headers: { 'X-First': '1' } };
@@ -37,7 +37,7 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     api.interceptors.request.use(() => {
       throw new Error('stop');
     });
@@ -53,7 +53,7 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ value: 1 }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     api.interceptors.response.use((response) => {
       const value = (response.data as { value: number }).value + 1;
       return { ...response, data: { value } } as HttpResponse<{
@@ -70,7 +70,7 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const id = api.interceptors.request.use(() => {
       throw new Error('nope');
     });
@@ -90,8 +90,8 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const first = createApi({ baseURL: 'https://api.example.com' });
-    const second = createApi({ baseURL: 'https://api.example.com' });
+    const first = createHttpClient({ baseURL: 'https://api.example.com' });
+    const second = createHttpClient({ baseURL: 'https://api.example.com' });
 
     first.interceptors.request.use(() => {
       throw new Error('first only');
@@ -110,7 +110,7 @@ describe('HTTP interceptors', () => {
         }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const custom = new UcClientError('Transformed', {
       code: HttpErrorCode.HTTP_ERROR,
     });
@@ -131,7 +131,7 @@ describe('HTTP interceptors', () => {
         }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     api.interceptors.error.use(
       (_error, context) =>
         ({
@@ -155,7 +155,7 @@ describe('HTTP interceptors', () => {
       throw new TypeError('failed to fetch');
     });
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     let seen: unknown;
     api.interceptors.error.use((error) => {
       seen = error;
@@ -171,7 +171,7 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const input: { url: string; params?: { page: number } } = {
       url: '/users',
       params: { page: 1 },
@@ -194,7 +194,7 @@ describe('HTTP interceptors', () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     });
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     api.interceptors.request.use((config) => ({
       ...config,
       params: { ...config.params, page: 2 },
@@ -209,7 +209,7 @@ describe('HTTP interceptors', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     api.interceptors.response.use(() => {
       throw new Error('bad transform');
     });
@@ -229,7 +229,7 @@ describe('HTTP interceptors', () => {
     );
 
     const order: string[] = [];
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
 
     api.interceptors.error.use(() => {
       order.push('first');
@@ -252,7 +252,7 @@ describe('HTTP interceptors', () => {
     );
 
     const order: string[] = [];
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
 
     api.interceptors.request.use(async (config) => {
       order.push('a-start');

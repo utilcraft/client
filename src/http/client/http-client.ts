@@ -4,7 +4,7 @@ import { NetworkError } from '../errors/network-error';
 import { TimeoutError } from '../errors/timeout-error';
 import { CoreErrorCode } from '../../core/errors/error-code';
 import { UcClientError } from '../../core/errors/uc-client-error';
-import type { NormalizedApiConfig } from '../config/api-config';
+import type { NormalizedHttpClientConfig } from '../config/api-config';
 import {
   createHttpInterceptors,
   runErrorInterceptorsOrThrow,
@@ -45,8 +45,8 @@ import {
 
 type RequestOptions = Omit<HttpRequestConfig, 'url' | 'method' | 'data'>;
 
-export class ApiClient {
-  private readonly config: NormalizedApiConfig;
+export class HttpClient {
+  private readonly config: NormalizedHttpClientConfig;
 
   private readonly interceptorInternals: HttpInterceptorsInternal;
 
@@ -56,7 +56,7 @@ export class ApiClient {
 
   private readonly mockExecutor: HttpMockExecutor;
 
-  constructor(config: NormalizedApiConfig) {
+  constructor(config: NormalizedHttpClientConfig) {
     this.config = config;
     const internals = createHttpInterceptors();
     this.interceptorInternals = internals;
@@ -218,9 +218,11 @@ export class ApiClient {
     const mockRequest: HttpMockRequest = {
       method,
       url,
+      pathname: new URL(url).pathname,
       headers,
       data: config.data,
       responseType,
+      params: {},
     };
 
     try {

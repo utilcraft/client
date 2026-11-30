@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 declare global {
   var __uc: {
-    createApi: (config: { baseURL?: string; transport?: string }) => {
+    createHttpClient: (config: { baseURL?: string; transport?: string }) => {
       get: (
         url: string,
         config?: Record<string, unknown>,
@@ -22,7 +22,9 @@ declare global {
 
 async function ready(page: Page, apiOrigin: string): Promise<void> {
   await page.goto('/harness.html');
-  await page.waitForFunction(() => globalThis.__uc?.createApi !== undefined);
+  await page.waitForFunction(
+    () => globalThis.__uc?.createHttpClient !== undefined,
+  );
   await page.evaluate((origin) => {
     globalThis.__apiOrigin = origin;
   }, apiOrigin);
@@ -33,7 +35,7 @@ test.describe('browser HTTP (real Fetch and XHR)', () => {
     await ready(page, baseURL!);
 
     const data = await page.evaluate(async () => {
-      const api = globalThis.__uc.createApi({
+      const api = globalThis.__uc.createHttpClient({
         baseURL: globalThis.__apiOrigin,
         transport: 'fetch',
       });
@@ -48,7 +50,7 @@ test.describe('browser HTTP (real Fetch and XHR)', () => {
     await ready(page, baseURL!);
 
     const echoed = await page.evaluate(async () => {
-      const api = globalThis.__uc.createApi({
+      const api = globalThis.__uc.createHttpClient({
         baseURL: globalThis.__apiOrigin,
         transport: 'fetch',
       });
@@ -63,7 +65,7 @@ test.describe('browser HTTP (real Fetch and XHR)', () => {
     await ready(page, baseURL!);
 
     const errorName = await page.evaluate(async () => {
-      const api = globalThis.__uc.createApi({
+      const api = globalThis.__uc.createHttpClient({
         baseURL: globalThis.__apiOrigin,
         transport: 'fetch',
       });
@@ -87,7 +89,7 @@ test.describe('browser HTTP (real Fetch and XHR)', () => {
     await ready(page, baseURL!);
 
     const progress = await page.evaluate(async () => {
-      const api = globalThis.__uc.createApi({
+      const api = globalThis.__uc.createHttpClient({
         baseURL: globalThis.__apiOrigin,
       });
       const blob = new Blob([new Uint8Array(32_000)], {
@@ -114,7 +116,7 @@ test.describe('browser HTTP (real Fetch and XHR)', () => {
     await ready(page, baseURL!);
 
     const result = await page.evaluate(async () => {
-      const api = globalThis.__uc.createApi({
+      const api = globalThis.__uc.createHttpClient({
         baseURL: globalThis.__apiOrigin,
       });
       let lastLoaded = 0;
@@ -142,7 +144,7 @@ test.describe('browser HTTP (real Fetch and XHR)', () => {
     await ready(page, baseURL!);
 
     const outcome = await page.evaluate(async () => {
-      const api = globalThis.__uc.createApi({
+      const api = globalThis.__uc.createHttpClient({
         baseURL: globalThis.__apiOrigin,
         transport: 'fetch',
       });

@@ -1,7 +1,7 @@
 import type { HttpMockOptions } from '../mock/mock-types';
 import type { HttpAdapter, HttpTransport } from '../transport/adapter-types';
 
-export interface CreateApiConfig {
+export interface CreateHttpClientConfig {
   baseURL?: string;
   timeout?: number;
   headers?: HeadersInit;
@@ -14,7 +14,7 @@ export interface CreateApiConfig {
   mock?: HttpMockOptions;
 }
 
-export interface NormalizedApiConfig {
+export interface NormalizedHttpClientConfig {
   baseURL?: string;
   timeout?: number;
   headers: HeadersInit;

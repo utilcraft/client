@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createApi } from '../../../src/http/client/create-api';
+import { createHttpClient } from '../../../src/http/client/create-http-client';
 import { HttpErrorCode } from '../../../src/http/errors';
 import { waitWithAbort } from '../../../src/http/mock/mock-delay';
 import { createRequestSignal } from '../../../src/http/client/request-signal';
@@ -46,7 +46,10 @@ describe('cancellation hardening', () => {
       });
     });
 
-    const api = createApi({ baseURL: 'https://api.example.com', timeout: 100 });
+    const api = createHttpClient({
+      baseURL: 'https://api.example.com',
+      timeout: 100,
+    });
     const user = new AbortController();
     const pending = api.get('/users', { signal: user.signal });
 
@@ -60,7 +63,7 @@ describe('cancellation hardening', () => {
       () => new Response('ok', { status: 200 }),
     );
 
-    const api = createApi({
+    const api = createHttpClient({
       baseURL: 'https://api.example.com',
       mock: { enabled: true },
     });

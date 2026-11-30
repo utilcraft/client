@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createApi, type HttpResponse } from '../../../src/http';
+import { createHttpClient, type HttpResponse } from '../../../src/http';
 import { installFetchMock, uninstallFetchMock } from '../helpers/mock-fetch';
 
 describe('HTTP client integration', () => {
@@ -19,7 +19,7 @@ describe('HTTP client integration', () => {
       });
     });
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
 
     await api.get('/g');
     await api.post('/p', { ok: true });
@@ -50,7 +50,7 @@ describe('HTTP client integration', () => {
         }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const response: HttpResponse<{ ok: boolean }> = await api.post('/users', {
       name: 'Jane',
     });

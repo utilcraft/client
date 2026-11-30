@@ -10,14 +10,14 @@ const cjsEntry = path.resolve(
 );
 
 import {
-  createApi,
+  createHttpClient,
   UcClientError,
   UTILCRAFT_CLIENT_VERSION,
 } from '../../src/index';
 
 describe('Node.js runtime smoke', () => {
   it('imports the public package surface', () => {
-    expect(typeof createApi).toBe('function');
+    expect(typeof createHttpClient).toBe('function');
     expect(typeof UcClientError).toBe('function');
     expect(UTILCRAFT_CLIENT_VERSION).toMatch(/\d+\.\d+\.\d+/);
   });
@@ -28,15 +28,15 @@ describe('Node.js runtime smoke', () => {
     }
     const require = createRequire(import.meta.url);
     const cjs = require(cjsEntry) as {
-      createApi: typeof createApi;
+      createHttpClient: typeof createHttpClient;
     };
-    expect(typeof cjs.createApi).toBe('function');
+    expect(typeof cjs.createHttpClient).toBe('function');
   });
 
   it('does not require browser globals at import time', () => {
     expect(typeof globalThis.window).toBe('undefined');
     expect(typeof globalThis.XMLHttpRequest).toBe('undefined');
-    const api = createApi({ baseURL: 'https://example.com' });
+    const api = createHttpClient({ baseURL: 'https://example.com' });
     expect(api.mock.enabled).toBe(false);
   });
 });

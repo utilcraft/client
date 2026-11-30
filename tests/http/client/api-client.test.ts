@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createApi } from '../../../src/http/client/create-api';
+import { createHttpClient } from '../../../src/http/client/create-http-client';
 import {
   HttpError,
   HttpErrorCode,
@@ -8,7 +8,7 @@ import {
 } from '../../../src/http/errors';
 import { installFetchMock, uninstallFetchMock } from '../helpers/mock-fetch';
 
-describe('ApiClient HTTP methods', () => {
+describe('HttpClient HTTP methods', () => {
   afterEach(() => {
     uninstallFetchMock();
     vi.useRealTimers();
@@ -19,7 +19,7 @@ describe('ApiClient HTTP methods', () => {
       () => new Response(JSON.stringify([{ id: 1 }]), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com/v1' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com/v1' });
     const response = await api.get<{ id: number }[]>('/users', {
       params: { page: 1 },
     });
@@ -35,7 +35,7 @@ describe('ApiClient HTTP methods', () => {
       () => new Response(JSON.stringify({ id: 1 }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     await api.post('/users', { name: 'John' });
 
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
@@ -55,7 +55,7 @@ describe('ApiClient HTTP methods', () => {
         }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
 
     await expect(api.get('/users')).rejects.toBeInstanceOf(HttpError);
     await expect(api.get('/users')).rejects.toMatchObject({ status: 400 });
@@ -66,7 +66,7 @@ describe('ApiClient HTTP methods', () => {
       () => new Response(JSON.stringify({ id: 1 }), { status: 200 }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     await api.request({ method: 'GET', url: '/users/1' });
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
@@ -88,7 +88,7 @@ describe('ApiClient HTTP methods', () => {
         }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
 
     await expect(api.get('/users', { timeout: 50 })).rejects.toBeInstanceOf(
       TimeoutError,
@@ -109,7 +109,7 @@ describe('ApiClient HTTP methods', () => {
         }),
     );
 
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const controller = new AbortController();
     const pending = api.get('/users', { signal: controller.signal });
     controller.abort();
@@ -120,7 +120,7 @@ describe('ApiClient HTTP methods', () => {
   });
 
   it('rejects already-aborted signals before fetch', async () => {
-    const api = createApi({ baseURL: 'https://api.example.com' });
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
     const controller = new AbortController();
     controller.abort();
 

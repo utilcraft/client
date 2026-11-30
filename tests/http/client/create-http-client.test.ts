@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createApi } from '../../../src/http/client/create-api';
+import { createHttpClient } from '../../../src/http/client/create-http-client';
 import { installFetchMock, uninstallFetchMock } from '../helpers/mock-fetch';
 
-describe('createApi', () => {
+describe('createHttpClient', () => {
   afterEach(() => {
     uninstallFetchMock();
   });
 
   it('creates independent client instances', async () => {
-    const first = createApi({ baseURL: 'https://one.example.com' });
-    const second = createApi({ baseURL: 'https://two.example.com' });
+    const first = createHttpClient({ baseURL: 'https://one.example.com' });
+    const second = createHttpClient({ baseURL: 'https://two.example.com' });
     expect(first).not.toBe(second);
   });
 
@@ -19,7 +19,7 @@ describe('createApi', () => {
       () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    const api = createApi({
+    const api = createHttpClient({
       baseURL: 'https://api.example.com',
       timeout: 5000,
       headers: { Authorization: 'Bearer token' },
