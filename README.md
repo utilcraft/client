@@ -2,51 +2,62 @@
 
 **UtilCraft Client** — a lightweight, TypeScript-first, multi-protocol communication toolkit for frontend and backend applications.
 
-|             |                      |
-| ----------- | -------------------- |
-| **Version** | `0.2.0` (unreleased) |
-| **License** | MIT                  |
-| **Node.js** | ≥ 22                 |
+|                     |                                                              |
+| ------------------- | ------------------------------------------------------------ |
+| **Package version** | `0.2.0` (unreleased local tree)                              |
+| **npm published**   | `0.1.0`                                                      |
+| **Dev milestone**   | HTTP client (Phase 2) targets consolidated release **0.3.0** |
+| **License**         | MIT                                                          |
+| **Node.js**         | ≥ 22                                                         |
 
 ## Status
 
-**v0.2.0** adds the **shared core** — internal primitives that future protocol clients will
-build on. Wire-protocol clients are still planned; none ship in this release.
+The **shared core** (v0.2.0) and **HTTP client** (development milestone v0.3.0) are
+implemented in this repository. GraphQL, gRPC, SOAP, and WebSocket remain planned.
 
 ### Currently available
 
-- Package identity: `UTILCRAFT_CLIENT_VERSION`
-- Error foundation: `UtilCraftError`, `CoreErrorCode`, `isUtilCraftError`
+- `createApi()` — native Fetch HTTP client
+- `HttpError`, `NetworkError`, `TimeoutError`
+- `UcClientError`, `CoreErrorCode`, `isUcClientError`
+- `UTILCRAFT_CLIENT_VERSION`
 - ESM and CommonJS builds with TypeScript declarations
-- Shared core modules (internal): interceptors, context, config utils, lifecycle, mock registry
 
-See [docs/architecture/shared-core.md](./docs/architecture/shared-core.md) for design boundaries.
+See [docs/http/README.md](./docs/http/README.md) and
+[docs/architecture/shared-core.md](./docs/architecture/shared-core.md).
 
 ### Planned protocol support
 
-Not implemented yet:
-
-- HTTP / REST
 - GraphQL
 - gRPC
 - SOAP
 - WebSocket
 
+## HTTP client
+
+```ts
+import { createApi } from '@utilcraft/client';
+
+const api = createApi({
+  baseURL: 'https://api.example.com',
+  timeout: 5000,
+  headers: { Accept: 'application/json' },
+});
+
+const { data } = await api.get<User[]>('/users', {
+  params: { page: 1, limit: 20 },
+});
+```
+
+Features: all common HTTP methods, query params, JSON bodies, response type selection,
+timeouts, abort signals, and typed `HttpResponse<T>`.
+
+**Not implemented yet:** interceptors, adapters, retry, caching, HTTP mocking.
+
 ## Shared core
 
-The shared core keeps protocol-agnostic utilities in `src/core/`:
-
-| Module       | Responsibility                                      |
-| ------------ | --------------------------------------------------- |
-| Errors       | Stable codes and `UtilCraftError` base class        |
-| Interceptors | Per-instance ordered handler chains                 |
-| Context      | Immutable metadata for an operation                 |
-| Config       | Merge, defaults, validation helpers                 |
-| Lifecycle    | Disposable helpers and cleanup registry             |
-| Mocking      | Generic handler registration (no protocol matching) |
-
-Only the **error foundation** is part of the public package API today. Other modules are
-tested and ready for protocol packages to import internally until their contracts stabilize.
+Internal primitives in `src/core/` (errors public; other modules internal for now).
+See the architecture doc for boundaries.
 
 ## Installation
 
@@ -54,22 +65,15 @@ tested and ready for protocol packages to import internally until their contract
 npm install @utilcraft/client
 ```
 
-> The package has not been published to npm yet. Use this repository until the first public release.
-
-## TypeScript
-
-This package is written in TypeScript and ships declaration files. Use `strict` mode in your
-project for the best experience.
+> Consolidated releases after v0.1.0 are not on npm yet.
 
 ## Runtime compatibility
 
-| Target   | Goal                                           |
-| -------- | ---------------------------------------------- |
-| Node.js  | ≥ 22                                           |
-| Browsers | Modern ES2022-capable environments             |
-| Edge     | Compatible where ESM/CJS bundling is supported |
-
-Shared core source avoids Node-only and browser-only globals.
+| Target   | Goal                                              |
+| -------- | ------------------------------------------------- |
+| Node.js  | ≥ 22 (native Fetch)                               |
+| Browsers | Modern environments with Fetch                    |
+| Edge     | Compatible where Fetch and bundling are supported |
 
 ## Development
 
@@ -80,15 +84,6 @@ npm test
 npm run lint
 npm run typecheck
 ```
-
-## Contributing
-
-Contributions are welcome. Please open an issue to discuss substantial changes before submitting a pull request.
-
-1. Fork and clone the repository
-2. Create a feature branch
-3. Run `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm test`
-4. Open a pull request with a clear description
 
 ## License
 
