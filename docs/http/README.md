@@ -1,6 +1,6 @@
 # HTTP Client
 
-Development milestone: **0.3.0** (not yet published on npm).
+Development milestone: **0.3.0** (HTTP client and interceptors; not yet published on npm).
 
 The HTTP client is the first protocol implementation in `@utilcraft/client`. It uses
 **native Fetch** with no mandatory HTTP runtime dependencies.
@@ -94,6 +94,54 @@ controller.abort();
 
 User aborts and timeouts are reported differently.
 
+## Interceptors
+
+Each `ApiClient` instance has its own `interceptors` registry. Handlers run in
+**registration order (FIFO)**. Async handlers are awaited sequentially.
+
+```ts
+const id = api.interceptors.request.use(async (config) => ({
+  ...config,
+  headers: {
+    ...config.headers,
+    Authorization: `Bearer ${await getAccessToken()}`,
+  },
+}));
+
+api.interceptors.request.eject(id);
+
+api.interceptors.response.use((response) => ({
+  ...response,
+  data: normalize(response.data),
+}));
+
+api.interceptors.error.use((error, context) => {
+  if (error instanceof HttpError && error.status === 401) {
+    return {
+      data: { refreshed: true },
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers(),
+      url: context.url ?? '',
+    };
+  }
+  throw error;
+});
+```
+
+### Error recovery
+
+If an **error** interceptor returns a valid `HttpResponse`, the request **resolves**
+with that response. If it throws, the thrown value is passed to the next error
+interceptor or rethrown. Returning `undefined` continues the chain with the current
+error.
+
+Request/response interceptor failures are wrapped as `UcClientError` with
+`INTERCEPTOR_FAILED` unless handled by error interceptors.
+
+When an error interceptor **throws**, later handlers still run using the thrown
+value as the next error input.
+
 ## Runtime support
 
 Requires a **Fetch** implementation (modern browsers, Node.js 22+). If Fetch is not
@@ -103,8 +151,7 @@ available, the client throws a clear `FETCH_UNAVAILABLE` error.
 
 Not implemented yet:
 
-- HTTP interceptors
-- Custom transports/adapters
+- Custom transports/adapters (including future browser XHR for upload progress)
 - Retry policies
 - Response caching
 - HTTP mocking integration

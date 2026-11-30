@@ -17,7 +17,7 @@ implemented in this repository. GraphQL, gRPC, SOAP, and WebSocket remain planne
 
 ### Currently available
 
-- `createApi()` — native Fetch HTTP client
+- `createApi()` — native Fetch HTTP client with per-instance request, response, and error interceptors
 - `HttpError`, `NetworkError`, `TimeoutError`
 - `UcClientError`, `CoreErrorCode`, `isUcClientError`
 - `UTILCRAFT_CLIENT_VERSION`
