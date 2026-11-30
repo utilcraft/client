@@ -75,35 +75,37 @@ describe('ApiClient HTTP methods', () => {
   });
 
   it('times out long-running requests', async () => {
-    vi.useFakeTimers();
     installFetchMock(
       (_input, init) =>
-        new Promise((resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new DOMException('Aborted', 'AbortError'));
-          });
-          setTimeout(
-            () => resolve(new Response('{}', { status: 200 })),
-            10_000,
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            },
+            { once: true },
           );
         }),
     );
 
     const api = createApi({ baseURL: 'https://api.example.com' });
-    const pending = api.get('/users', { timeout: 1000 });
-    const assertion = expect(pending).rejects.toBeInstanceOf(TimeoutError);
 
-    await vi.advanceTimersByTimeAsync(1000);
-    await assertion;
+    await expect(api.get('/users', { timeout: 50 })).rejects.toBeInstanceOf(
+      TimeoutError,
+    );
   });
 
   it('distinguishes user cancellation from timeout', async () => {
     installFetchMock(
       (_input, init) =>
         new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            reject(new DOMException('Aborted', 'AbortError'));
-          });
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            },
+            { once: true },
+          );
         }),
     );
 

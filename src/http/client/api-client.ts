@@ -14,7 +14,11 @@ import type {
 import { parseResponse } from '../response/parse-response';
 import { executeFetch } from '../transport/fetch-transport';
 
-import { createRequestSignal } from './request-signal';
+import {
+  createRequestSignal,
+  isTimeoutAbortError,
+  wasAbortedByTimeout,
+} from './request-signal';
 
 type RequestOptions = Omit<HttpRequestConfig, 'url' | 'method' | 'data'>;
 
@@ -86,8 +90,6 @@ export class ApiClient {
         config.signal,
         signalHandle,
       );
-    } finally {
-      signalHandle.cleanup();
     }
   }
 
@@ -175,13 +177,19 @@ export class ApiClient {
           details: { url },
         });
       }
-      if (signalHandle.wasTimedOut() && timeout !== undefined) {
+
+      const timedOut =
+        wasAbortedByTimeout(signalHandle, userSignal) ||
+        isTimeoutAbortError(error);
+
+      if (timedOut && timeout !== undefined && timeout > 0) {
         return new TimeoutError(`Request timed out after ${timeout}ms`, {
           timeout,
           url,
           cause: error,
         });
       }
+
       return new UcClientError('Request was aborted', {
         code: HttpErrorCode.REQUEST_ABORTED,
         cause: error,
