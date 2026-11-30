@@ -6,6 +6,8 @@ export const HttpErrorCode = {
   REQUEST_ABORTED: 'REQUEST_ABORTED',
   INVALID_REQUEST: 'INVALID_REQUEST',
   PARSE_ERROR: 'PARSE_ERROR',
+  XHR_UNAVAILABLE: 'XHR_UNAVAILABLE',
+  TRANSPORT_UNSUPPORTED: 'TRANSPORT_UNSUPPORTED',
 } as const;
 
 export type HttpErrorCode = (typeof HttpErrorCode)[keyof typeof HttpErrorCode];
