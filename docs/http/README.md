@@ -1,7 +1,7 @@
 # HTTP Client
 
 This guide describes the HTTP client in the **0.2.0** codebase. The **0.1.0** registry
-package is foundation-only and does not include `createApi`.
+package is foundation-only and does not include `createHttpClient`.
 
 The HTTP client is the first protocol implementation in `@utilcraft/client`. It uses
 **native Fetch** by default with an optional browser **XHR** transport for upload and
@@ -16,9 +16,9 @@ npm install @utilcraft/client
 ## Quick start
 
 ```ts
-import { createApi } from '@utilcraft/client';
+import { createHttpClient } from '@utilcraft/client';
 
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   timeout: 5000,
   headers: {
@@ -100,7 +100,7 @@ User aborts and timeouts are reported differently.
 
 ## Interceptors
 
-Each `ApiClient` instance has its own `interceptors` registry. Handlers run in
+Each `HttpClient` instance has its own `interceptors` registry. Handlers run in
 **registration order (FIFO)**. Async handlers are awaited sequentially.
 
 ```ts
@@ -167,7 +167,7 @@ parses the normalized transport response into `HttpResponse`.
 ### Explicit transport
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   transport: 'fetch',
 });
@@ -221,7 +221,7 @@ const adapter: HttpAdapter = {
   },
 };
 
-createApi({ baseURL: 'https://api.example.com', adapter });
+createHttpClient({ baseURL: 'https://api.example.com', adapter });
 ```
 
 When `adapter` is set, automatic transport selection is skipped.
@@ -240,7 +240,7 @@ XHR is loaded only when the XHR adapter runs.
 Mocking is **disabled by default**. Enable per client:
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   mock: { enabled: true },
 });
@@ -259,16 +259,26 @@ const users = await api.get('/users');
 
 ### Matching
 
-Handlers are evaluated in **registration order**; the first enabled match wins.
+The registry is scanned on every request. Disabled handlers and a globally disabled mock engine are skipped first. Among remaining matches, precedence is:
+
+1. `exact` pathname
+2. `route` (higher segment specificity wins — static segments beat `:params`, `*` is weakest)
+3. `regex`
+4. URL-less handlers (`custom` tier)
+5. Registration order (FIFO) only when tier and specificity tie
+
+`when` filters candidates but does not change tier ranking.
 
 - **method** — one or many HTTP verbs
-- **url** — absolute string, relative path (for example `/users`), or `RegExp` against the resolved URL
-- **params** — subset match on query parameters
-- **headers** — case-insensitive name match
-- **body** — shallow JSON equality or exact string match (uses request `data`, not transport bytes)
-- **match** — custom predicate receiving `HttpMockRequest`
+- **url** — path, `RegExp`, or pattern with `:id` / `*` segments
+- **match** — `exact` | `route` | `regex` | `auto` (URL pathname only)
+- **when** — optional predicate after standard checks; cannot override URL matching
+- **params** — query subset on the resolved URL (separate from route `request.params`)
+- **headers**, **body** — as in the main README
 
-Request interceptors run **before** matching, so mocks can match headers or URLs added by interceptors.
+**`auto`:** `RegExp` → regex; string with `:param` or `*` → route; otherwise exact/relative pathname rules (see README).
+
+Request interceptors run **before** matching.
 
 ### Errors and delays
 
@@ -311,7 +321,7 @@ History is instance-scoped, capped (default **50**), oldest removed first. URLs 
 
 ### Lifecycle
 
-`register`, `remove`, `enable`, `disable`, `clear`, `reset`, `setEnabled`, and `size`.
+`register`, `remove`, `enable` / `disable` (global engine), `isEnabled`, `enableHandler` / `disableHandler` (per handler; `false` if id unknown), `clear`, `reset`, `setEnabled`, and `size`.
 
 Mocked responses still pass through **response interceptors** and share the same parsing pipeline as Fetch/XHR.
 

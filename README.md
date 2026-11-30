@@ -1,77 +1,71 @@
 # @utilcraft/client
 
-**UtilCraft Client** — a lightweight, TypeScript-first, multi-protocol communication toolkit for frontend and backend applications.
+<p align="center">
+  <strong>UtilCraft Client</strong>
+</p>
 
-Build HTTP integrations with a consistent API across browsers, Node.js, and supported edge runtimes.
+<p align="center">
+  A lightweight, TypeScript-first, multi-protocol communication toolkit for frontend and backend applications.
+</p>
 
-**One client API. Multiple transports. Type-safe communication.**
+<p align="center">
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License" />
+  <img src="https://img.shields.io/badge/TypeScript-First-3178C6.svg?logo=typescript&logoColor=white" alt="TypeScript First" />
+  <img src="https://img.shields.io/badge/ESM-Supported-brightgreen.svg" alt="ESM Supported" />
+  <img src="https://img.shields.io/badge/CommonJS-Supported-brightgreen.svg" alt="CommonJS Supported" />
+  <img src="https://img.shields.io/badge/Runtime-Browser%20%7C%20Node.js%20%7C%20Edge-orange.svg" alt="Runtime Support" />
+</p>
+
+**One client API. Multiple protocols. Type-safe communication.**
+
+UtilCraft Client provides a consistent developer experience for building communication layers across different protocols and runtimes.
+
+It currently provides a feature-rich HTTP client with interceptors, runtime-aware transports, custom adapters, and built-in mocking.
+
+Additional protocol clients are planned, including GraphQL, WebSocket, gRPC, and SOAP.
 
 ## Features
 
-- **HTTP Client** — typed HTTP requests with all common methods.
-- **Multiple Transports** — Fetch by default, XHR when browser progress reporting is required.
-- **Interceptors** — asynchronous request, response, and error interceptors.
-- **Upload and Download Progress** — real progress events through XHR.
-- **Custom Adapters** — provide your own HTTP transport.
-- **HTTP Mocking** — mock requests, responses, errors, and delays.
-- **Cancellation and Timeouts** — AbortSignal support and request timeout handling.
-- **Response Handling** — JSON, text, Blob, ArrayBuffer, and native response support where available.
-- **Runtime Awareness** — browser, Node.js, and Fetch-compatible edge environments.
-- **TypeScript First** — strongly typed configuration, requests, responses, and errors.
-- **Zero Mandatory Runtime Dependencies** — uses platform capabilities instead of requiring an external HTTP library.
+- **HTTP Client** — Type-safe requests with all common HTTP methods.
+- **Multiple Transports** — Native Fetch by default, XHR when browser progress reporting is required.
+- **Interceptors** — Asynchronous request, response, and error interceptors.
+- **Upload and Download Progress** — Normalized progress events through XHR.
+- **Custom Adapters** — Plug in your own HTTP transport.
+- **HTTP Mocking** — Mock responses, errors, delays, and request conditions.
+- **Dynamic Mock Registration** — Register, update, enable, and disable mocks at runtime.
+- **URL Pattern Matching** — Exact, route, RegExp, and automatic matching.
+- **Cancellation and Timeouts** — Standard AbortSignal support and request timeout handling.
+- **Response Handling** — JSON, text, Blob, ArrayBuffer, and native Response support where available.
+- **Runtime Awareness** — Browser, Node.js, and compatible edge environments.
+- **TypeScript First** — Strongly typed configuration, requests, responses, and errors.
+- **Zero Mandatory Runtime Dependencies** — Uses platform capabilities instead of requiring an external HTTP library.
 
 ## Installation
 
 ```bash
 npm install @utilcraft/client
 ```
-
-## Project Status
-
-The HTTP client implementation is available, including shared core utilities, interceptors, transport adapters, mocking, and production hardening.
-
-GraphQL, gRPC, SOAP, and WebSocket support are planned.
-
-## Features
-
-- **HTTP Client** — typed HTTP requests with all common methods.
-- **Multiple Transports** — Fetch by default, XHR when browser progress reporting is required.
-- **Interceptors** — asynchronous request, response, and error interceptors.
-- **Upload and Download Progress** — real progress events through XHR.
-- **Custom Adapters** — provide your own HTTP transport.
-- **HTTP Mocking** — mock requests, responses, errors, and delays.
-- **Cancellation and Timeouts** — AbortSignal support and request timeout handling.
-- **Response Handling** — JSON, text, Blob, ArrayBuffer, and native response support where available.
-- **Runtime Awareness** — browser, Node.js, and Fetch-compatible edge environments.
-- **TypeScript First** — strongly typed configuration, requests, responses, and errors.
-- **Zero Mandatory Runtime Dependencies** — uses platform capabilities instead of requiring an external HTTP library.
-
-## Installation
-
-```bash
-npm install @utilcraft/client
-```
-
-> **Version notice:** The npm registry currently provides `0.1.0`, which contains the project foundation only. The HTTP functionality documented here belongs to the repository's `0.2.0` development version. Use the repository directly until the consolidated release is published.
 
 ## Quick Start
 
-```ts
-import { createApi } from '@utilcraft/client';
+Create an HTTP client and start making requests.
 
-const api = createApi({
-  baseURL: 'https://api.example.com',
-  timeout: 5000,
-  headers: {
-    Accept: 'application/json',
-  },
-});
+```ts
+import { createHttpClient } from '@utilcraft/client';
 
 interface User {
   id: number;
   name: string;
   email: string;
 }
+
+const api = createHttpClient({
+  baseURL: 'https://api.example.com',
+  timeout: 5000,
+  headers: {
+    Accept: 'application/json',
+  },
+});
 
 const response = await api.get<User[]>('/users', {
   params: {
@@ -85,12 +79,12 @@ console.log(response.data);
 
 ## HTTP Client
 
-Create an HTTP client using `createApi()`.
+The HTTP client is created using `createHttpClient()`.
 
 ```ts
-import { createApi } from '@utilcraft/client';
+import { createHttpClient } from '@utilcraft/client';
 
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   timeout: 10000,
   headers: {
@@ -101,14 +95,14 @@ const api = createApi({
 
 ### Configuration
 
-| Option      | Description                                    |
-| ----------- | ---------------------------------------------- |
-| `baseURL`   | Base URL used for requests                     |
-| `timeout`   | Request timeout in milliseconds                |
-| `headers`   | Default request headers                        |
+| Option | Description |
+|---|---|
+| `baseURL` | Base URL used for requests |
+| `timeout` | Default request timeout in milliseconds |
+| `headers` | Default request headers |
 | `transport` | Transport selection: `auto`, `fetch`, or `xhr` |
-| `adapter`   | Custom HTTP adapter                            |
-| `mock`      | Mocking configuration                          |
+| `adapter` | Custom HTTP adapter |
+| `mock` | HTTP mocking configuration |
 
 Request-level configuration can override applicable client defaults.
 
@@ -191,19 +185,19 @@ Supported request body types include:
 - ArrayBuffer
 - URLSearchParams
 
-FormData is passed to the transport without manually setting its multipart Content-Type header. The browser generates the appropriate multipart boundary.
+FormData is passed to the transport without manually setting its multipart `Content-Type` header. The browser generates the appropriate multipart boundary.
 
 ### Response Types
 
-The HTTP client supports response types including:
+The HTTP client supports the following response types:
 
-| Response type | Result                                        |
-| ------------- | --------------------------------------------- |
-| `json`        | Parsed JSON                                   |
-| `text`        | Text                                          |
-| `blob`        | Blob                                          |
-| `arrayBuffer` | ArrayBuffer                                   |
-| `response`    | Native response, supported by Fetch transport |
+| Response type | Result |
+|---|---|
+| `json` | Parsed JSON |
+| `text` | Text |
+| `blob` | Blob |
+| `arrayBuffer` | ArrayBuffer |
+| `response` | Native Response, supported by Fetch transport |
 
 Example:
 
@@ -213,7 +207,7 @@ const response = await api.get<Blob>('/files/report', {
 });
 ```
 
-The response is represented using the typed `HttpResponse<T>` contract.
+Responses follow the typed `HttpResponse<T>` contract.
 
 ```ts
 interface HttpResponse<T> {
@@ -225,13 +219,19 @@ interface HttpResponse<T> {
 }
 ```
 
-Use the package's exported `HttpResponse<T>` type for the authoritative public contract.
+Use the exported `HttpResponse<T>` type as the authoritative public contract.
 
-## Request Interceptors
+## Interceptors
+
+Interceptors allow you to execute logic around HTTP requests and responses.
+
+All interceptors are scoped to individual client instances and execute sequentially in registration order.
+
+### Request Interceptors
 
 Request interceptors execute before request preparation and transport execution.
 
-Use them for authentication headers, common request configuration, and other request transformations.
+Use them for authentication, common headers, and request transformations.
 
 ```ts
 const authInterceptor = api.interceptors.request.use(async (config) => {
@@ -247,21 +247,19 @@ const authInterceptor = api.interceptors.request.use(async (config) => {
 });
 ```
 
-### Remove an Interceptor
+Remove an interceptor:
 
 ```ts
 api.interceptors.request.eject(authInterceptor);
 ```
 
-### Clear Interceptors
+Clear all request interceptors:
 
 ```ts
 api.interceptors.request.clear();
 ```
 
-Interceptors are scoped to individual API client instances and execute sequentially in registration order.
-
-## Response Interceptors
+### Response Interceptors
 
 Response interceptors allow you to transform or inspect responses.
 
@@ -276,11 +274,13 @@ api.interceptors.response.use(async (response) => {
 
 Multiple response interceptors execute sequentially. Each interceptor receives the result of the previous one.
 
-## Error Interceptors
+### Error Interceptors
 
 Error interceptors provide centralized error handling and transformation.
 
 ```ts
+import { HttpError } from '@utilcraft/client';
+
 api.interceptors.error.use(async (error) => {
   if (error instanceof HttpError) {
     console.error('HTTP status:', error.status);
@@ -301,7 +301,7 @@ Returning a valid `HttpResponse` recovers the request and resolves its Promise. 
 
 ## HTTP Transports
 
-The HTTP client separates request execution from the public API through transport adapters.
+The HTTP client separates request execution from its public API through transport adapters.
 
 ### Fetch Transport
 
@@ -314,7 +314,7 @@ It supports:
 - Fetch-compatible edge runtimes.
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   transport: 'fetch',
 });
@@ -325,7 +325,7 @@ const api = createApi({
 XMLHttpRequest is available for browser requests that require upload or download progress.
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   transport: 'xhr',
 });
@@ -337,16 +337,16 @@ XHR is loaded lazily. Importing the package in Node.js does not require `XMLHttp
 
 Use `auto` or omit the transport setting.
 
-| Situation                     | Selected transport |
-| ----------------------------- | ------------------ |
-| Normal request                | Fetch              |
-| Browser upload progress       | XHR                |
-| Browser download progress     | XHR                |
-| Node.js request               | Fetch              |
-| Fetch-compatible edge request | Fetch              |
-| Explicit XHR                  | XHR, if available  |
+| Situation | Selected transport |
+|---|---|
+| Normal request | Fetch |
+| Browser upload progress | XHR |
+| Browser download progress | XHR |
+| Node.js request | Fetch |
+| Fetch-compatible edge request | Fetch |
+| Explicit XHR | XHR, if available |
 
-Fetch does not provide the same upload progress capability as XHR. Requesting progress with Fetch explicitly is unsupported and results in a capability error rather than fabricated progress.
+Fetch does not provide the same upload progress capability as XHR. Explicitly requesting progress with Fetch is unsupported and results in a capability error rather than fabricated progress.
 
 ## File Uploads and Progress
 
@@ -370,12 +370,12 @@ const response = await api.post('/files', formData, {
 
 Progress events expose:
 
-| Property           | Description                          |
-| ------------------ | ------------------------------------ |
-| `loaded`           | Bytes transferred                    |
-| `total`            | Total bytes, when computable         |
-| `percentage`       | Progress percentage, when computable |
-| `lengthComputable` | Whether the total size is known      |
+| Property | Description |
+|---|---|
+| `loaded` | Bytes transferred |
+| `total` | Total bytes, when computable |
+| `percentage` | Progress percentage, when computable |
+| `lengthComputable` | Whether the total size is known |
 
 Progress callbacks receive normalized events rather than raw browser events.
 
@@ -383,7 +383,7 @@ Callback exceptions do not interrupt transport execution.
 
 **Important:** Do not manually set `Content-Type: multipart/form-data` when sending FormData. The browser must generate the multipart boundary.
 
-## Download Progress
+### Download Progress
 
 XHR also supports download progress.
 
@@ -401,7 +401,9 @@ const response = await api.get('/files/report', {
 
 Download progress is provided through XHR events. Fetch download progress is not currently implemented.
 
-## Cancellation
+## Cancellation and Timeouts
+
+### Cancellation
 
 Use the standard AbortController API.
 
@@ -426,12 +428,12 @@ Cancellation is supported by Fetch, XHR, and delayed mock execution.
 
 User cancellation is distinguished from internal request timeouts.
 
-## Request Timeouts
+### Request Timeouts
 
 Configure a default timeout:
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   timeout: 5000,
 });
@@ -444,7 +446,7 @@ A timeout rejects the request through the existing error handling pipeline.
 Advanced users can provide their own HTTP adapter.
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
   adapter: customAdapter,
 });
@@ -454,16 +456,18 @@ Custom adapters implement the exported `HttpAdapter` contract and return the nor
 
 This allows custom transport implementations without changing the public request API.
 
-See the HTTP documentation for the exact adapter interface and execution contract.
+See the [HTTP documentation](./docs/http/README.md) for the adapter interface and execution contract.
 
 ## HTTP Mocking
 
 HTTP mocking is built into the client and is disabled by default.
 
-Enable it through client configuration:
+Each HTTP client instance maintains its own in-memory mock registry. Mock definitions can be registered, enabled, disabled, and removed at runtime.
+
+### Configure Mocking
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   baseURL: 'https://api.example.com',
 
   mock: {
@@ -477,7 +481,7 @@ const api = createApi({
 ### Register a Mock
 
 ```ts
-api.mock.register({
+const mockId = api.mock.register({
   method: 'GET',
   url: '/users',
 
@@ -498,10 +502,13 @@ Mock responses can be generated dynamically using the matched request.
 ```ts
 api.mock.register({
   method: 'GET',
-  url: '/users',
-  response: async (request) => ({
+  url: '/users/:id',
+  match: 'route',
+
+  response: (request) => ({
     status: 200,
     data: {
+      id: request.params.id,
       requestedUrl: request.url,
     },
   }),
@@ -510,18 +517,138 @@ api.mock.register({
 
 ### Request Matching
 
+Each client maintains an independent mock registry.
+
+Handlers can be registered at any time. Matching runs on every request against the current registry contents, so the client does not need to be recreated when mocks change.
+
 Supported matching conditions include:
 
 - HTTP method.
-- Exact URL.
-- Relative URL.
-- RegExp URL.
-- Headers.
+- URL pathname.
+- Request headers.
 - Query parameter subsets.
 - JSON and string request bodies.
-- Custom matching callbacks.
+- Optional custom `when` predicates.
 
-The first registered enabled handler that matches a request wins.
+#### URL Matching Modes
+
+The `match` property controls URL matching.
+
+| Mode | Description |
+|---|---|
+| `exact` | Matches the exact pathname |
+| `route` | Supports dynamic path parameters and wildcards |
+| `regex` | Uses a regular expression to match the pathname |
+| `auto` | Infers the matching strategy from the URL |
+
+**Exact matching**
+
+```ts
+api.mock.register({
+  method: 'GET',
+  url: '/user/search',
+  match: 'exact',
+  response: {
+    data: { users: [] },
+  },
+});
+```
+
+**Dynamic route matching**
+
+```ts
+api.mock.register({
+  method: 'GET',
+  url: '/users/:id',
+  match: 'route',
+
+  response: (request) => ({
+    data: {
+      id: request.params.id,
+    },
+  }),
+});
+```
+
+**Regular expression matching**
+
+```ts
+api.mock.register({
+  method: 'GET',
+  url: /^\/user\/\d+$/,
+  match: 'regex',
+
+  response: {
+    data: { id: '123' },
+  },
+});
+```
+
+#### Custom Conditions with `when`
+
+Use `when` to define additional conditions beyond the standard URL, method, header, query, and body matching.
+
+```ts
+api.mock.register({
+  method: 'GET',
+  url: '/users/:id',
+  match: 'route',
+
+  when: (request) =>
+    request.headers.get('x-tenant') === 'acme',
+
+  response: (request) => ({
+    data: {
+      id: request.params.id,
+      tenant: request.headers.get('x-tenant'),
+    },
+  }),
+});
+```
+
+The distinction is important:
+
+- `match` determines how the URL is matched.
+- `when` evaluates additional custom conditions.
+
+A `when` predicate never bypasses URL or method matching.
+
+If `when` returns `false`, the handler is skipped and the next eligible handler may be considered. Errors thrown from `when` propagate to the caller.
+
+#### Matching Precedence
+
+When multiple handlers match, the client selects the best candidate using deterministic precedence.
+
+1. **Exact** pathname matches.
+2. **Route** matches, ordered by route specificity.
+3. **Regex** matches.
+4. **URL-less** handlers, which have the lowest precedence.
+5. **FIFO registration order** as the tie-breaker when precedence and specificity are equal.
+
+Route specificity favors:
+
+- More static path segments.
+- More specific route structures.
+- Named parameters over wildcards.
+- Fewer wildcard segments.
+
+For example, `/user/search` takes precedence over `/user/:id`, regardless of registration order.
+
+The `when` predicate does not affect precedence. It only determines whether a candidate is eligible.
+
+#### Automatic Matching
+
+`auto` is the default matching mode when `match` is omitted.
+
+| URL shape | Behavior |
+|---|---|
+| RegExp | Regex matching |
+| String containing `:param` or `*` | Route matching |
+| Other strings | Exact pathname matching with supported legacy relative URL rules |
+
+Query expectations use the mock definition's `params` field and are matched separately from the URL pathname.
+
+For critical mock definitions, prefer explicitly specifying `exact`, `route`, or `regex`.
 
 ### Simulate HTTP Errors
 
@@ -569,17 +696,42 @@ Mock delays support request cancellation and timeout handling.
 
 ### Mock Lifecycle
 
+Mocks are stored in memory and belong to the client instance that registered them.
+
+**Global mock engine controls**
+
+```ts
+// Enable the mock engine
+api.mock.enable();
+
+// Disable the mock engine without removing registrations
+api.mock.disable();
+
+// Check global state
+const enabled = api.mock.isEnabled();
+```
+
+**Individual handler controls**
+
+```ts
+// Enable one registered handler
+api.mock.enableHandler(mockId);
+
+// Disable one registered handler
+api.mock.disableHandler(mockId);
+```
+
+Enabling or disabling an individual handler does not change the global mock engine state.
+
+Unknown handler IDs return `false`.
+
+**Registry management**
+
 ```ts
 // Remove a specific mock
 api.mock.remove(mockId);
 
-// Enable mocking
-api.mock.enable();
-
-// Disable mocking
-api.mock.disable();
-
-// Remove all mocks
+// Remove all registered mocks
 api.mock.clear();
 
 // Reset the mock registry
@@ -589,12 +741,14 @@ api.mock.reset();
 console.log(api.mock.size);
 ```
 
+Disabling the global mock engine does not clear registered mocks. They remain available when mocking is enabled again.
+
 ### Unmatched Requests
 
 When mocking is enabled, the default unmatched policy is `error`.
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   mock: {
     enabled: true,
     onUnmatched: 'error',
@@ -605,7 +759,7 @@ const api = createApi({
 You can explicitly enable passthrough:
 
 ```ts
-const api = createApi({
+const api = createHttpClient({
   mock: {
     enabled: true,
     onUnmatched: 'passthrough',
@@ -636,17 +790,21 @@ History is instance-scoped and bounded by the configured `maxHistory` value. Req
 
 The package provides typed errors for different failure categories.
 
-| Error           | Purpose                      |
-| --------------- | ---------------------------- |
-| `UcClientError` | Shared base error            |
-| `HttpError`     | HTTP response status failure |
-| `NetworkError`  | Network or transport failure |
-| `TimeoutError`  | Request timeout              |
+| Error | Purpose |
+|---|---|
+| `UcClientError` | Shared base error |
+| `HttpError` | HTTP response status failure |
+| `NetworkError` | Network or transport failure |
+| `TimeoutError` | Request timeout |
 
 Example:
 
 ```ts
-import { HttpError, NetworkError, TimeoutError } from '@utilcraft/client';
+import {
+  HttpError,
+  NetworkError,
+  TimeoutError,
+} from '@utilcraft/client';
 
 try {
   const response = await api.get('/users');
@@ -674,10 +832,10 @@ The package also exports:
 
 ## Runtime Compatibility
 
-| Runtime                        | Support                         |
-| ------------------------------ | ------------------------------- |
-| Node.js >= 22                  | Fetch transport                 |
-| Modern browsers                | Fetch and XHR transports        |
+| Runtime | Support |
+|---|---|
+| Node.js 22 and newer | Fetch transport |
+| Modern browsers | Fetch and XHR transports |
 | Fetch-compatible edge runtimes | Fetch transport where supported |
 
 Runtime-specific APIs are accessed only when needed.
@@ -686,34 +844,43 @@ XHR is not required to import or use the package in Node.js.
 
 Upload and download progress currently require browser XHR.
 
-## Package Exports
+## TypeScript Support
 
-The package provides:
+UtilCraft Client is built with TypeScript and provides type declarations for its public API.
 
-- ESM build.
-- CommonJS build.
-- TypeScript declaration files (`.d.ts` and `.d.cts`).
+The package includes:
 
-The main public APIs include:
+- Type-safe client configuration.
+- Generic request and response types.
+- Typed interceptors.
+- Typed transport adapters.
+- Typed HTTP errors.
+- Typed mock definitions and request conditions.
+
+The package provides both ESM and CommonJS builds, along with TypeScript declaration files.
+
+### Main Exports
 
 ```ts
 import {
-  createApi,
+  createHttpClient,
   UcClientError,
   CoreErrorCode,
   isUcClientError,
   HttpError,
   NetworkError,
   TimeoutError,
-  UTILCRAFT_CLIENT_VERSION,
 } from '@utilcraft/client';
 ```
 
-HTTP-related types include:
+### HTTP Types
+
+Important HTTP-related types include:
 
 - `HttpResponse`
 - `HttpRequestConfig`
-- `CreateApiConfig`
+- `CreateHttpClientConfig`
+- `NormalizedHttpClientConfig`
 - `HttpAdapter`
 - `HttpAdapterRequest`
 - `AdapterHttpResponse`
@@ -726,8 +893,9 @@ HTTP-related types include:
 - `HttpMockResponse`
 - `HttpMockRequest`
 - `HttpMockOptions`
+- `HttpMockWhenPredicate`
 
-Refer to the exported TypeScript declarations for the complete API.
+Refer to the exported TypeScript declarations for the complete public API.
 
 ## Documentation
 
@@ -742,6 +910,8 @@ Additional documentation:
 Clone the repository and install dependencies:
 
 ```bash
+git clone <repository-url>
+cd utilcraft-client
 npm install
 ```
 
@@ -798,16 +968,22 @@ UtilCraft Client is being developed as a multi-protocol communication toolkit.
 - [x] HTTP Mocking
 - [x] HTTP Production Hardening
 
-### Upcoming Features
+### Upcoming Protocols
 
-| Phase | Feature               | Planned capabilities                                                      |
-| ----- | --------------------- | ------------------------------------------------------------------------- |
-| 7     | GraphQL Client        | Queries, mutations, variables, typed responses, GraphQL errors            |
-| 8     | WebSocket Client      | Connections, messaging, lifecycle events, reconnection, heartbeat         |
-| 9     | gRPC Client           | Unary calls, streaming, metadata, deadlines, service definitions          |
-| 10    | SOAP Client           | XML serialization, SOAP envelopes, headers, faults, WSDL support          |
-| 11    | Ecosystem Integration | Framework examples, integrations, testing utilities, developer experience |
-| 12    | Stable Release        | API stabilization, compatibility review, documentation, v1.0.0            |
+| Protocol | Planned capabilities |
+|---|---|
+| GraphQL | Queries, mutations, variables, typed responses, GraphQL errors |
+| WebSocket | Connections, messaging, lifecycle events, reconnection, heartbeat |
+| gRPC | Unary calls, streaming, metadata, deadlines, service definitions |
+| SOAP | XML serialization, SOAP envelopes, headers, faults, WSDL support |
+
+### Future Work
+
+- Framework examples and integrations.
+- Testing utilities.
+- Improved developer experience.
+- API stabilization and compatibility review.
+- Stable release.
 
 Each protocol will have its own appropriate execution model while reusing shared infrastructure where it makes architectural sense.
 

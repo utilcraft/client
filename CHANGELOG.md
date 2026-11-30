@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- HTTP client via `createApi()` with native Fetch transport.
+- HTTP client via `createHttpClient()` with native Fetch transport.
 - HTTP methods: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, and generic `request`.
 - URL resolution, query serialization, JSON and native body types.
 - Configurable response parsing (`json`, `text`, `blob`, `arrayBuffer`, `response`).
@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Public HTTP factory: `createHttpClient()`, `HttpClient`, `CreateHttpClientConfig` (replaces `createApi` / `ApiClient` / `CreateApiConfig`).
+- Mock URL matching: `match` modes `exact`, `route`, `regex`, and `auto`; route params on `request.params`; specificity-based precedence (not registration order).
+- Mock manager: `isEnabled()`, `enableHandler(id)`, `disableHandler(id)`; global `enable()` / `disable()` no longer accept handler ids (use handler methods).
+- Mock definitions: `match` is URL-mode only; custom conditions use `when` (errors propagate; not called when method/URL already fail).
 - Base error type is `UcClientError` (`error.name` is `UcClientError`).
 - Exports: `isUcClientError`, `UcClientErrorOptions` (replaces prior `UtilCraftError` / `ClientError` naming).
 
@@ -32,13 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fetch and XHR transport adapters behind a shared adapter interface.
 - Automatic transport selection (`auto`, `fetch`, `xhr`).
 - Upload and download progress via XHR (`HttpProgressEvent`).
-- Optional custom `HttpAdapter` on `createApi` / per request.
+- Optional custom `HttpAdapter` on `createHttpClient` / per request.
 - Runtime capability detection without module-init browser globals.
 
 ### Added (Phase 5 — HTTP mocking, local)
 
 - Per-client `api.mock` registry with opt-in enabling.
-- Request matching (method, URL, headers, params, body, custom matcher).
+- Request matching (method, URL modes, headers, query params, body, custom matcher).
 - Static and dynamic mock responses, delays, and simulated network failures.
 - Request history with configurable size; unmatched default `error`, optional passthrough.
 
