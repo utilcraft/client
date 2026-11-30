@@ -1,12 +1,12 @@
 {
   "name": "@utilcraft/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A lightweight, TypeScript-first, multi-protocol communication toolkit for frontend and backend applications.",
   "type": "module",
   "license": "MIT",
   "private": false,
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
