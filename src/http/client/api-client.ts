@@ -4,6 +4,17 @@ import { NetworkError } from '../errors/network-error';
 import { TimeoutError } from '../errors/timeout-error';
 import { UcClientError } from '../../core/errors/uc-client-error';
 import type { NormalizedApiConfig } from '../config/api-config';
+import {
+  createHttpInterceptors,
+  runErrorInterceptorsOrThrow,
+  runRequestInterceptors,
+  runResponseInterceptors,
+  type HttpInterceptorsInternal,
+} from '../interceptors/http-interceptors';
+import type {
+  HttpErrorInterceptorContext,
+  HttpInterceptors,
+} from '../interceptors/interceptor-types';
 import { isBodyMethod, serializeBody } from '../request/serialize-body';
 import { mergeHeaders, resolveRequestUrl } from '../request/request-builder';
 import type {
@@ -25,70 +36,58 @@ type RequestOptions = Omit<HttpRequestConfig, 'url' | 'method' | 'data'>;
 export class ApiClient {
   private readonly config: NormalizedApiConfig;
 
+  private readonly interceptorInternals: HttpInterceptorsInternal;
+
+  readonly interceptors: HttpInterceptors;
+
   constructor(config: NormalizedApiConfig) {
     this.config = config;
+    const internals = createHttpInterceptors();
+    this.interceptorInternals = internals;
+    this.interceptors = internals;
   }
 
   async request<T>(config: HttpRequestConfig): Promise<HttpResponse<T>> {
-    const method = (config.method ?? 'GET').toUpperCase() as HttpMethod;
-    const responseType = config.responseType ?? 'json';
-    const timeout = config.timeout ?? this.config.timeout;
-    const validateStatus = config.validateStatus ?? this.config.validateStatus;
+    const errorContext: HttpErrorInterceptorContext = {
+      request: config,
+    };
 
-    const url = resolveRequestUrl(
-      this.config.baseURL,
-      config.url,
-      config.params,
-    );
-
-    const headers = mergeHeaders(this.config.headers, config.headers);
-    const signalHandle = createRequestSignal(timeout, config.signal);
-
-    let body: BodyInit | undefined;
+    let requestConfig: HttpRequestConfig;
     try {
-      if (isBodyMethod(method) && config.data !== undefined) {
-        const serialized = serializeBody(config.data);
-        body = serialized.body;
-        if (
-          serialized.contentType &&
-          !headers.has('Content-Type') &&
-          !headers.has('content-type')
-        ) {
-          headers.set('Content-Type', serialized.contentType);
-        }
-      }
-
-      const response = await executeFetch({
-        url,
-        method,
-        headers,
-        body,
-        signal: signalHandle.signal,
-        credentials: config.credentials ?? this.config.credentials,
-        redirect: config.redirect ?? this.config.redirect,
-        cache: config.cache ?? this.config.cache,
-      });
-
-      const parsed = await parseResponse<T>(response, responseType, url);
-
-      if (!validateStatus(parsed.status)) {
-        throw new HttpError(`Request failed with status ${parsed.status}`, {
-          status: parsed.status,
-          statusText: parsed.statusText,
-          url: parsed.url,
-          headers: parsed.headers,
-          data: parsed.data,
-        });
-      }
-
-      return parsed;
+      requestConfig = await runRequestInterceptors(
+        this.interceptorInternals.request,
+        {
+          ...config,
+        },
+      );
     } catch (error) {
-      throw this.mapRequestError(
+      return runErrorInterceptorsOrThrow<T>(
+        this.interceptorInternals.error,
         error,
-        url,
-        timeout,
-        config.signal,
-        signalHandle,
+        {
+          ...errorContext,
+          request: config,
+        },
+      );
+    }
+
+    errorContext.request = requestConfig;
+
+    try {
+      const response = await this.executeRequest<T>(
+        requestConfig,
+        errorContext,
+      );
+      return await runResponseInterceptors(
+        this.interceptorInternals.response,
+        response,
+      );
+    } catch (error) {
+      const normalized = error;
+      return runErrorInterceptorsOrThrow<T>(
+        this.interceptorInternals.error,
+        normalized,
+        errorContext,
       );
     }
   }
@@ -136,6 +135,74 @@ export class ApiClient {
     config?: RequestOptions,
   ): Promise<HttpResponse<T>> {
     return this.request<T>({ ...config, method: 'PATCH', url, data });
+  }
+
+  private async executeRequest<T>(
+    config: HttpRequestConfig,
+    errorContext: HttpErrorInterceptorContext,
+  ): Promise<HttpResponse<T>> {
+    const method = (config.method ?? 'GET').toUpperCase() as HttpMethod;
+    const responseType = config.responseType ?? 'json';
+    const timeout = config.timeout ?? this.config.timeout;
+    const validateStatus = config.validateStatus ?? this.config.validateStatus;
+
+    const url = resolveRequestUrl(
+      this.config.baseURL,
+      config.url,
+      config.params,
+    );
+    errorContext.url = url;
+
+    const headers = mergeHeaders(this.config.headers, config.headers);
+    const signalHandle = createRequestSignal(timeout, config.signal);
+
+    let body: BodyInit | undefined;
+    if (isBodyMethod(method) && config.data !== undefined) {
+      const serialized = serializeBody(config.data);
+      body = serialized.body;
+      if (
+        serialized.contentType &&
+        !headers.has('Content-Type') &&
+        !headers.has('content-type')
+      ) {
+        headers.set('Content-Type', serialized.contentType);
+      }
+    }
+
+    try {
+      const response = await executeFetch({
+        url,
+        method,
+        headers,
+        body,
+        signal: signalHandle.signal,
+        credentials: config.credentials ?? this.config.credentials,
+        redirect: config.redirect ?? this.config.redirect,
+        cache: config.cache ?? this.config.cache,
+      });
+
+      const parsed = await parseResponse<T>(response, responseType, url);
+
+      if (!validateStatus(parsed.status)) {
+        throw new HttpError(`Request failed with status ${parsed.status}`, {
+          status: parsed.status,
+          statusText: parsed.statusText,
+          url: parsed.url,
+          headers: parsed.headers,
+          data: parsed.data,
+        });
+      }
+
+      return parsed;
+    } catch (error) {
+      throw this.mapRequestError(
+        error,
+        url,
+        timeout,
+        config.signal,
+        signalHandle,
+      );
+    }
   }
 
   private mapRequestError(
