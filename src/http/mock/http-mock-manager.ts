@@ -6,7 +6,11 @@ import type { AdapterHttpResponse } from '../transport/adapter-types';
 
 import { sanitizeUrlForHistory } from './history-sanitize';
 import { waitWithAbort } from './mock-delay';
-import { matchesHttpMockDefinition } from './match-request';
+import {
+  isPreferredMockCandidate,
+  type HttpMockPrecedenceTier,
+} from './mock-match-precedence';
+import { matchHttpMockDefinition } from './match-request';
 import { mockResponseToAdapter } from './mock-response';
 import type {
   HttpMockDefinition,
@@ -83,8 +87,28 @@ export function createHttpMockExecutor(
       return registry.enabled;
     },
 
+    isEnabled(): boolean {
+      return registry.enabled;
+    },
+
     setEnabled(enabled: boolean): void {
       registry.setEnabled(enabled);
+    },
+
+    enable(): void {
+      registry.setEnabled(true);
+    },
+
+    disable(): void {
+      registry.setEnabled(false);
+    },
+
+    enableHandler(id: string): boolean {
+      return registry.enable(id);
+    },
+
+    disableHandler(id: string): boolean {
+      return registry.disable(id);
     },
 
     register<T>(definition: HttpMockDefinition<T>, id?: string): string {
@@ -93,14 +117,6 @@ export function createHttpMockExecutor(
 
     remove(id: string): boolean {
       return registry.remove(id);
-    },
-
-    enable(id: string): boolean {
-      return registry.enable(id);
-    },
-
-    disable(id: string): boolean {
-      return registry.disable(id);
     },
 
     clear(): void {
@@ -136,18 +152,74 @@ export function createHttpMockExecutor(
     }
 
     const started = Date.now();
-    for (const id of registry.listIds()) {
+    const handlerIds = registry.listIds();
+
+    let winning:
+      | {
+          id: string;
+          definition: HttpMockDefinition;
+          requestForResolver: HttpMockRequest;
+          precedence: {
+            tier: HttpMockPrecedenceTier;
+            specificity: number;
+            registrationIndex: number;
+          };
+        }
+      | undefined;
+
+    for (let registrationIndex = 0; registrationIndex < handlerIds.length; registrationIndex += 1) {
+      const id = handlerIds[registrationIndex];
       const registration = registry.getRegistration(id);
       if (!registration || !registration.enabled) {
         continue;
       }
 
       const stored = registration.handler;
-      if (!matchesHttpMockDefinition(stored.definition, request)) {
+      const matchResult = matchHttpMockDefinition(
+        stored.definition,
+        request,
+      );
+      if (!matchResult.matched) {
         continue;
       }
 
-      if (stored.definition.networkError) {
+      const candidate = {
+        tier: matchResult.precedenceTier,
+        specificity: matchResult.specificity,
+        registrationIndex,
+      };
+
+      if (
+        !winning ||
+        isPreferredMockCandidate(
+          candidate,
+          {
+            tier: winning.precedence.tier,
+            specificity: winning.precedence.specificity,
+            registrationIndex: winning.precedence.registrationIndex,
+          },
+        )
+      ) {
+        winning = {
+          id,
+          definition: stored.definition,
+          requestForResolver: {
+            ...request,
+            params: matchResult.routeParams,
+          },
+          precedence: {
+            tier: matchResult.precedenceTier,
+            specificity: matchResult.specificity,
+            registrationIndex,
+          },
+        };
+      }
+    }
+
+    if (winning) {
+      const { id, definition, requestForResolver } = winning;
+
+      if (definition.networkError) {
         pushHistory({
           id: createHistoryId(),
           timestamp: started,
@@ -162,8 +234,8 @@ export function createHttpMockExecutor(
       }
 
       const mockResponse = await resolveMockResponse(
-        stored.definition,
-        request,
+        definition,
+        requestForResolver,
       );
 
       if (mockResponse.delay !== undefined && mockResponse.delay > 0) {

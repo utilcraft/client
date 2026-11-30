@@ -1,4 +1,4 @@
-export { createApi, ApiClient } from './client';
+export { createHttpClient, HttpClient } from './client';
 export {
   HttpError,
   HttpErrorCode,
@@ -9,7 +9,7 @@ export {
   type NetworkErrorOptions,
   type TimeoutErrorOptions,
 } from './errors';
-export type { CreateApiConfig } from './config/api-config';
+export type { CreateHttpClientConfig } from './config/api-config';
 export type {
   HttpMethod,
   HttpProgressEvent,
@@ -32,6 +32,8 @@ export type {
   HttpMockRequest,
   HttpMockResponse,
   HttpMockUnmatchedPolicy,
+  HttpMockUrlMatchMode,
+  HttpMockWhenPredicate,
 } from './mock';
 export type {
   HttpErrorInterceptor,

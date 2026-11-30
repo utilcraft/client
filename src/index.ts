@@ -17,8 +17,8 @@ export {
 } from './core/errors';
 
 export {
-  createApi,
-  ApiClient,
+  createHttpClient,
+  HttpClient,
   HttpError,
   HttpErrorCode,
   type HttpErrorCodeType,
@@ -27,7 +27,7 @@ export {
   type HttpErrorOptions,
   type NetworkErrorOptions,
   type TimeoutErrorOptions,
-  type CreateApiConfig,
+  type CreateHttpClientConfig,
   type AdapterHttpResponse,
   type HttpAdapter,
   type HttpAdapterRequest,
@@ -36,6 +36,7 @@ export {
   type HttpResponse,
   type HttpTransport,
   type HttpMockDefinition,
+  type HttpMockWhenPredicate,
   type HttpMockHistoryEntry,
   type HttpMockManager,
   type HttpMockOptions,
