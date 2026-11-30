@@ -4,23 +4,27 @@
 
 |             |                      |
 | ----------- | -------------------- |
-| **Version** | `0.1.0` (unreleased) |
+| **Version** | `0.2.0` (unreleased) |
 | **License** | MIT                  |
-| **Node.js** | ≥ 18                 |
+| **Node.js** | ≥ 22                 |
 
 ## Status
 
-This release establishes the **package foundation** only. Protocol clients are planned for future versions.
+**v0.2.0** adds the **shared core** — internal primitives that future protocol clients will
+build on. Wire-protocol clients are still planned; none ship in this release.
 
 ### Currently available
 
-- Package identity export: `UTILCRAFT_CLIENT_VERSION`
+- Package identity: `UTILCRAFT_CLIENT_VERSION`
+- Error foundation: `UtilCraftError`, `CoreErrorCode`, `isUtilCraftError`
 - ESM and CommonJS builds with TypeScript declarations
-- Strict TypeScript configuration
+- Shared core modules (internal): interceptors, context, config utils, lifecycle, mock registry
+
+See [docs/architecture/shared-core.md](./docs/architecture/shared-core.md) for design boundaries.
 
 ### Planned protocol support
 
-The following clients are **not implemented yet** and are on the roadmap:
+Not implemented yet:
 
 - HTTP / REST
 - GraphQL
@@ -28,7 +32,21 @@ The following clients are **not implemented yet** and are on the roadmap:
 - SOAP
 - WebSocket
 
-Design goals include compatibility with browsers, Node.js, and edge runtimes, with zero mandatory runtime dependencies and no framework lock-in.
+## Shared core
+
+The shared core keeps protocol-agnostic utilities in `src/core/`:
+
+| Module       | Responsibility                                      |
+| ------------ | --------------------------------------------------- |
+| Errors       | Stable codes and `UtilCraftError` base class        |
+| Interceptors | Per-instance ordered handler chains                 |
+| Context      | Immutable metadata for an operation                 |
+| Config       | Merge, defaults, validation helpers                 |
+| Lifecycle    | Disposable helpers and cleanup registry             |
+| Mocking      | Generic handler registration (no protocol matching) |
+
+Only the **error foundation** is part of the public package API today. Other modules are
+tested and ready for protocol packages to import internally until their contracts stabilize.
 
 ## Installation
 
@@ -40,15 +58,18 @@ npm install @utilcraft/client
 
 ## TypeScript
 
-This package is written in TypeScript and ships declaration files. Use `strict` mode in your project for the best experience.
+This package is written in TypeScript and ships declaration files. Use `strict` mode in your
+project for the best experience.
 
 ## Runtime compatibility
 
 | Target   | Goal                                           |
 | -------- | ---------------------------------------------- |
-| Node.js  | ≥ 18                                           |
+| Node.js  | ≥ 22                                           |
 | Browsers | Modern ES2022-capable environments             |
 | Edge     | Compatible where ESM/CJS bundling is supported |
+
+Shared core source avoids Node-only and browser-only globals.
 
 ## Development
 
