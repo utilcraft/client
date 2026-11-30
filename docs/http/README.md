@@ -234,6 +234,86 @@ When `adapter` is set, automatic transport selection is skipped.
 Importing the package does not require `window`, `document`, or `XMLHttpRequest`.
 XHR is loaded only when the XHR adapter runs.
 
+## HTTP mocking (opt-in)
+
+Mocking is **disabled by default**. Enable per client:
+
+```ts
+const api = createApi({
+  baseURL: 'https://api.example.com',
+  mock: { enabled: true },
+});
+
+api.mock.register({
+  method: 'GET',
+  url: '/users',
+  response: {
+    status: 200,
+    data: [{ id: 1, name: 'Alice' }],
+  },
+});
+
+const users = await api.get('/users');
+```
+
+### Matching
+
+Handlers are evaluated in **registration order**; the first enabled match wins.
+
+- **method** — one or many HTTP verbs
+- **url** — absolute string, relative path (for example `/users`), or `RegExp` against the resolved URL
+- **params** — subset match on query parameters
+- **headers** — case-insensitive name match
+- **body** — shallow JSON equality or exact string match (uses request `data`, not transport bytes)
+- **match** — custom predicate receiving `HttpMockRequest`
+
+Request interceptors run **before** matching, so mocks can match headers or URLs added by interceptors.
+
+### Errors and delays
+
+HTTP status codes flow through normal `validateStatus` and error interceptors.
+
+```ts
+api.mock.register({
+  method: 'GET',
+  url: '/users',
+  response: { status: 500, data: { message: 'fail' } },
+});
+
+api.mock.register({
+  method: 'GET',
+  url: '/offline',
+  networkError: true,
+  response: { data: null },
+});
+```
+
+`networkError: true` rejects with `NetworkError` (not an HTTP response).
+
+`response.delay` waits asynchronously and respects `AbortSignal` / timeout.
+
+### Unmatched requests
+
+When mocking is enabled and nothing matches:
+
+- **`error`** (default) — `MOCK_NOT_FOUND`
+- **`passthrough`** — real transport runs (`mock: { enabled: true, onUnmatched: 'passthrough' }`)
+
+### History
+
+```ts
+const entries = api.mock.history();
+api.mock.clearHistory();
+```
+
+History is instance-scoped, capped (default **50**), oldest removed first. URLs and outcomes are stored; bodies are not retained.
+
+### Lifecycle
+
+`register`, `remove`, `enable`, `disable`, `clear`, `reset`, `setEnabled`, and `size`.
+
+Mocked responses still pass through **response interceptors** and share the same parsing pipeline as Fetch/XHR.
+
 ## Current limitations (future phases)
 
 Not implemented yet:
@@ -241,4 +321,3 @@ Not implemented yet:
 - Retry policies
 - Response caching
 - Fetch download progress (XHR only in this phase)
-- HTTP mocking integration

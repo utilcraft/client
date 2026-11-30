@@ -36,9 +36,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional custom `HttpAdapter` on `createApi` / per request.
 - Runtime capability detection without module-init browser globals.
 
+### Added (Phase 5 — HTTP mocking, local)
+
+- Per-client `api.mock` registry with opt-in enabling.
+- Request matching (method, URL, headers, params, body, custom matcher).
+- Static and dynamic mock responses, delays, and simulated network failures.
+- Request history with configurable size; unmatched default `error`, optional passthrough.
+
 ### Deferred to later phases
 
-- Retry, caching, HTTP mock execution, Fetch download progress.
+- Retry, caching, Fetch download progress.
 
 ## [0.2.0] - Unreleased
 
