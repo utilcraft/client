@@ -15,5 +15,7 @@ export function normalizeApiConfig(
     redirect: config.redirect,
     cache: config.cache,
     validateStatus: config.validateStatus ?? DEFAULT_VALIDATE_STATUS,
+    transport: config.transport ?? 'auto',
+    adapter: config.adapter,
   };
 }

@@ -23,7 +23,9 @@ import type {
   HttpResponse,
 } from '../request/request-types';
 import { parseResponse } from '../response/parse-response';
-import { executeFetch } from '../transport/fetch-transport';
+import type { HttpAdapterRequest } from '../transport/adapter-types';
+import { getBuiltInAdapter } from '../transport/execute-http-transport';
+import { selectTransport } from '../transport/transport-selector';
 
 import {
   createRequestSignal,
@@ -169,19 +171,41 @@ export class ApiClient {
       }
     }
 
-    try {
-      const response = await executeFetch({
-        url,
-        method,
-        headers,
-        body,
-        signal: signalHandle.signal,
-        credentials: config.credentials ?? this.config.credentials,
-        redirect: config.redirect ?? this.config.redirect,
-        cache: config.cache ?? this.config.cache,
-      });
+    const adapterRequest: HttpAdapterRequest = {
+      url,
+      method,
+      headers,
+      body,
+      signal: signalHandle.signal,
+      credentials: config.credentials ?? this.config.credentials,
+      redirect: config.redirect ?? this.config.redirect,
+      cache: config.cache ?? this.config.cache,
+      responseType,
+      onUploadProgress: config.onUploadProgress,
+      onDownloadProgress: config.onDownloadProgress,
+    };
 
-      const parsed = await parseResponse<T>(response, responseType, url);
+    const customAdapter = config.adapter ?? this.config.adapter;
+    const adapter =
+      customAdapter ??
+      getBuiltInAdapter(
+        selectTransport({
+          transport: config.transport,
+          defaultTransport: this.config.transport,
+          responseType,
+          onUploadProgress: config.onUploadProgress,
+          onDownloadProgress: config.onDownloadProgress,
+        }),
+      );
+
+    try {
+      const transportResponse = await adapter.execute(adapterRequest);
+
+      const parsed = await parseResponse<T>(
+        transportResponse,
+        responseType,
+        url,
+      );
 
       if (!validateStatus(parsed.status)) {
         throw new HttpError(`Request failed with status ${parsed.status}`, {
@@ -225,6 +249,8 @@ export class ApiClient {
       if (
         error instanceof UcClientError &&
         (error.code === HttpErrorCode.FETCH_UNAVAILABLE ||
+          error.code === HttpErrorCode.XHR_UNAVAILABLE ||
+          error.code === HttpErrorCode.TRANSPORT_UNSUPPORTED ||
           error.code === HttpErrorCode.INVALID_REQUEST ||
           error.code === HttpErrorCode.REQUEST_ABORTED)
       ) {

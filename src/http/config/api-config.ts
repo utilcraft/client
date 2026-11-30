@@ -1,3 +1,5 @@
+import type { HttpAdapter, HttpTransport } from '../transport/adapter-types';
+
 export interface CreateApiConfig {
   baseURL?: string;
   timeout?: number;
@@ -6,6 +8,8 @@ export interface CreateApiConfig {
   redirect?: RequestRedirect;
   cache?: RequestCache;
   validateStatus?: (status: number) => boolean;
+  transport?: HttpTransport;
+  adapter?: HttpAdapter;
 }
 
 export interface NormalizedApiConfig {
@@ -16,6 +20,8 @@ export interface NormalizedApiConfig {
   redirect?: RequestRedirect;
   cache?: RequestCache;
   validateStatus: (status: number) => boolean;
+  transport: HttpTransport;
+  adapter?: HttpAdapter;
 }
 
 export const DEFAULT_VALIDATE_STATUS = (status: number): boolean =>

@@ -1,3 +1,11 @@
+import type {
+  HttpAdapter,
+  HttpProgressHandler,
+  HttpTransport,
+} from '../transport/adapter-types';
+
+export type { HttpProgressEvent } from '../transport/adapter-types';
+
 export type HttpMethod =
   'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 
@@ -24,6 +32,11 @@ export interface HttpRequestConfig {
   redirect?: RequestRedirect;
   cache?: RequestCache;
   validateStatus?: (status: number) => boolean;
+  /** Explicit transport. Defaults to automatic selection (Fetch, or XHR when progress is requested in a browser). */
+  transport?: HttpTransport;
+  onUploadProgress?: HttpProgressHandler;
+  onDownloadProgress?: HttpProgressHandler;
+  adapter?: HttpAdapter;
 }
 
 export interface HttpResponse<T = unknown> {

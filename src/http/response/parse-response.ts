@@ -2,12 +2,15 @@ import { UcClientError } from '../../core/errors/uc-client-error';
 import { HttpErrorCode } from '../errors/http-error-codes';
 
 import type { HttpResponse, ResponseType } from '../request/request-types';
+import type { AdapterHttpResponse } from '../transport/adapter-types';
 
 function isEmptyStatus(status: number): boolean {
   return status === 204 || status === 205;
 }
 
-async function readJsonBody(response: Response): Promise<unknown> {
+async function readJsonBodyFromAdapter(
+  response: AdapterHttpResponse,
+): Promise<unknown> {
   const text = await response.text();
   if (!text) {
     return null;
@@ -24,7 +27,7 @@ async function readJsonBody(response: Response): Promise<unknown> {
 }
 
 export async function parseResponse<T>(
-  response: Response,
+  response: AdapterHttpResponse,
   responseType: ResponseType,
   requestUrl: string,
 ): Promise<HttpResponse<T>> {
@@ -36,7 +39,13 @@ export async function parseResponse<T>(
   };
 
   if (responseType === 'response') {
-    return { ...base, data: response as T };
+    if (response.raw instanceof Response) {
+      return { ...base, data: response.raw as T };
+    }
+    throw new UcClientError(
+      'responseType "response" requires the Fetch transport.',
+      { code: HttpErrorCode.TRANSPORT_UNSUPPORTED },
+    );
   }
 
   if (isEmptyStatus(response.status)) {
@@ -45,7 +54,10 @@ export async function parseResponse<T>(
 
   switch (responseType) {
     case 'json':
-      return { ...base, data: (await readJsonBody(response)) as T };
+      return {
+        ...base,
+        data: (await readJsonBodyFromAdapter(response)) as T,
+      };
     case 'text':
       return { ...base, data: (await response.text()) as T };
     case 'blob':
@@ -53,6 +65,9 @@ export async function parseResponse<T>(
     case 'arrayBuffer':
       return { ...base, data: (await response.arrayBuffer()) as T };
     default:
-      return { ...base, data: (await readJsonBody(response)) as T };
+      return {
+        ...base,
+        data: (await readJsonBodyFromAdapter(response)) as T,
+      };
   }
 }
