@@ -12,11 +12,18 @@ export {
 export type { CreateApiConfig } from './config/api-config';
 export type {
   HttpMethod,
+  HttpProgressEvent,
   HttpRequestConfig,
   HttpResponse,
   QueryParams,
   ResponseType,
 } from './request/request-types';
+export type {
+  AdapterHttpResponse,
+  HttpAdapter,
+  HttpAdapterRequest,
+  HttpTransport,
+} from './transport/adapter-types';
 export type {
   HttpErrorInterceptor,
   HttpErrorInterceptorContext,
