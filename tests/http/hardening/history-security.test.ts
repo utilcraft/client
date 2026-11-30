@@ -21,10 +21,13 @@ describe('mock history sanitization', () => {
       response: { data: [] },
     });
 
+    const url = 'https://api.example.com/users?access_token=secret';
     await tryExecute(
       {
         method: 'GET',
-        url: 'https://api.example.com/users?access_token=secret',
+        url,
+        pathname: new URL(url).pathname,
+        params: {},
         headers: new Headers({ Authorization: 'Bearer x' }),
         responseType: 'json',
       },
