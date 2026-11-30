@@ -28,9 +28,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Base error type is `UcClientError` (`error.name` is `UcClientError`).
 - Exports: `isUcClientError`, `UcClientErrorOptions` (replaces prior `UtilCraftError` / `ClientError` naming).
 
+### Added (Phase 4 — HTTP adapters, local)
+
+- Fetch and XHR transport adapters behind a shared adapter interface.
+- Automatic transport selection (`auto`, `fetch`, `xhr`).
+- Upload and download progress via XHR (`HttpProgressEvent`).
+- Optional custom `HttpAdapter` on `createApi` / per request.
+- Runtime capability detection without module-init browser globals.
+
 ### Deferred to later phases
 
-- Custom adapters, retry, caching, HTTP mock execution, XHR transport, upload progress.
+- Retry, caching, HTTP mock execution, Fetch download progress.
 
 ## [0.2.0] - Unreleased
 
