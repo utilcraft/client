@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseResponse } from '../../../src/http/response/parse-response';
 import { HttpErrorCode } from '../../../src/http/errors';
+import { toAdapterHttpResponse } from '../../../src/http/transport/fetch-adapter';
 
 describe('parseResponse', () => {
   it('parses JSON responses by default', async () => {
@@ -11,7 +12,7 @@ describe('parseResponse', () => {
     });
 
     const parsed = await parseResponse<{ ok: boolean }>(
-      response,
+      toAdapterHttpResponse(response, 'https://example.com'),
       'json',
       'https://example.com',
     );
@@ -22,7 +23,11 @@ describe('parseResponse', () => {
 
   it('returns null data for 204 responses', async () => {
     const response = new Response(null, { status: 204 });
-    const parsed = await parseResponse(response, 'json', 'https://example.com');
+    const parsed = await parseResponse(
+      toAdapterHttpResponse(response, 'https://example.com'),
+      'json',
+      'https://example.com',
+    );
     expect(parsed.data).toBeNull();
   });
 
@@ -30,14 +35,18 @@ describe('parseResponse', () => {
     const response = new Response('not-json', { status: 200 });
 
     await expect(
-      parseResponse(response, 'json', 'https://example.com'),
+      parseResponse(
+        toAdapterHttpResponse(response, 'https://example.com'),
+        'json',
+        'https://example.com',
+      ),
     ).rejects.toMatchObject({ code: HttpErrorCode.PARSE_ERROR });
   });
 
   it('returns native Response when responseType is response', async () => {
     const response = new Response('ok', { status: 200 });
     const parsed = await parseResponse<Response>(
-      response,
+      toAdapterHttpResponse(response, 'https://example.com'),
       'response',
       'https://example.com',
     );
