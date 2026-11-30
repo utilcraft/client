@@ -48,6 +48,9 @@
     "dev": "tsup --watch",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:node-smoke": "vitest run tests/runtime",
+    "test:browser": "npm run build && playwright test",
+    "test:hardening": "vitest run tests/http/hardening",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -63,6 +66,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^26.6.11",
     "eslint": "^9.15.0",
     "eslint-config-prettier": "^9.1.0",
     "globals": "^15.12.0",
