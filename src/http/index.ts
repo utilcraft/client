@@ -17,3 +17,14 @@ export type {
   QueryParams,
   ResponseType,
 } from './request/request-types';
+export type {
+  HttpErrorInterceptor,
+  HttpErrorInterceptorContext,
+  HttpErrorInterceptorRegistry,
+  HttpInterceptorId,
+  HttpInterceptors,
+  HttpRequestInterceptor,
+  HttpRequestInterceptorRegistry,
+  HttpResponseInterceptor,
+  HttpResponseInterceptorRegistry,
+} from './interceptors';

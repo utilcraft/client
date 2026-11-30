@@ -32,4 +32,10 @@ export {
   type HttpResponse,
   type QueryParams,
   type ResponseType,
+  type HttpInterceptorId,
+  type HttpInterceptors,
+  type HttpRequestInterceptor,
+  type HttpResponseInterceptor,
+  type HttpErrorInterceptor,
+  type HttpErrorInterceptorContext,
 } from './http';
