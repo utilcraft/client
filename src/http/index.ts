@@ -25,6 +25,15 @@ export type {
   HttpTransport,
 } from './transport/adapter-types';
 export type {
+  HttpMockDefinition,
+  HttpMockHistoryEntry,
+  HttpMockManager,
+  HttpMockOptions,
+  HttpMockRequest,
+  HttpMockResponse,
+  HttpMockUnmatchedPolicy,
+} from './mock';
+export type {
   HttpErrorInterceptor,
   HttpErrorInterceptorContext,
   HttpErrorInterceptorRegistry,
