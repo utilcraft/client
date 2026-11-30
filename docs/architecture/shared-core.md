@@ -10,7 +10,7 @@ forcing HTTP, GraphQL, gRPC, SOAP, or WebSocket into a single execution model.
 
 ### Errors (`src/core/errors/`)
 
-- `ClientError` — base error with stable `code`, optional `details`, and `cause`.
+- `UcClientError` — base error with stable `code`, optional `details`, and `cause`.
 - `CoreErrorCode` — shared-core error codes (validation, config, interceptor, mock, cleanup).
 
 Protocol modules may introduce their own error subclasses and codes in later phases.
@@ -61,10 +61,10 @@ HTTP pathname matching, GraphQL operation parsing, and similar logic stay in pro
 
 ## Public vs internal APIs
 
-Exported from the package root (`src/index.ts`) in v0.2.0:
+Exported from the package root (`src/index.ts`) in this repository:
 
 - `UTILCRAFT_CLIENT_VERSION`
-- `ClientError`, `ClientErrorOptions`, `isClientError`
+- `UcClientError`, `UcClientErrorOptions`, `isUcClientError`
 - `CoreErrorCode` (value and type via `CoreErrorCodeType` export alias where needed)
 
 All other shared-core modules are **internal** for now. They are covered by unit tests and
@@ -74,7 +74,7 @@ may be promoted to the public API when a protocol module needs a stable consumer
 
 Protocol clients are expected to:
 
-1. Use `ClientError` (or extend it) for structured failures.
+1. Use `UcClientError` (or extend it) for structured failures.
 2. Instantiate their own interceptor managers and context instances per client.
 3. Apply config utilities to protocol-specific configuration objects.
 4. Register cleanup for subscriptions and transport resources.

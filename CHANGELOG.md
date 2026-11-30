@@ -5,10 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0] - Development milestone (not published)
+## [Unreleased] — 0.2.0
 
-> **npm note:** The package version in `package.json` remains **0.2.0** until a
-> consolidated release is approved. Published on npm today: **0.1.0**.
+> **`package.json`:** `0.2.0` (this repository). **Registry release:** `0.1.0`.
 
 ### Added
 
@@ -43,15 +42,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Static and dynamic mock responses, delays, and simulated network failures.
 - Request history with configurable size; unmatched default `error`, optional passthrough.
 
+### Added (Phase 6 — production hardening, local)
+
+- Phase 6 audit document and mock history URL query redaction.
+- Vitest hardening tests (cancellation, history security).
+- Node runtime smoke tests (ESM + CJS import).
+- Playwright browser suite with local test server (Fetch, XHR, progress, abort).
+
 ### Deferred to later phases
 
-- Retry, caching, Fetch download progress.
+- Retry, caching, Fetch upload progress via Fetch, response streaming.
 
-## [0.2.0] - Unreleased
+### Added (Phase 1 — shared core, in 0.2.0 tree)
 
-### Added
-
-- Shared core: error foundation (`UtilCraftError`, `CoreErrorCode`).
+- Shared core: error foundation (`UcClientError`, `CoreErrorCode`).
 - Generic interceptor manager with ordered async execution.
 - Immutable operation context utilities.
 - Configuration merge, defaults, and validation helpers.
@@ -64,9 +68,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Minimum supported Node.js version raised to **22**.
 - CI Node.js matrix updated to **22**, **24**, and **26**.
-- Public API exports `UtilCraftError` and related error utilities.
+- Public API exports `UcClientError` and related error utilities.
 
-## [0.1.0] - Unreleased
+## [0.1.0]
+
+Phase 0 — project foundation. Current **registry release**.
 
 ### Added
 

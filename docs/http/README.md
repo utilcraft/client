@@ -1,6 +1,7 @@
 # HTTP Client
 
-Development milestone: **0.3.0** (HTTP client and interceptors; not yet published on npm).
+This guide describes the HTTP client in the **0.2.0** codebase. The **0.1.0** registry
+package is foundation-only and does not include `createApi`.
 
 The HTTP client is the first protocol implementation in `@utilcraft/client`. It uses
 **native Fetch** by default with an optional browser **XHR** transport for upload and
@@ -306,13 +307,24 @@ const entries = api.mock.history();
 api.mock.clearHistory();
 ```
 
-History is instance-scoped, capped (default **50**), oldest removed first. URLs and outcomes are stored; bodies are not retained.
+History is instance-scoped, capped (default **50**), oldest removed first. URLs and outcomes are stored; **bodies and headers are not retained**. Sensitive query parameters (`token`, `access_token`, `api_key`, and similar) are **redacted** in stored URLs.
 
 ### Lifecycle
 
 `register`, `remove`, `enable`, `disable`, `clear`, `reset`, `setEnabled`, and `size`.
 
 Mocked responses still pass through **response interceptors** and share the same parsing pipeline as Fetch/XHR.
+
+## Production verification
+
+| Layer              | Tooling                                                         |
+| ------------------ | --------------------------------------------------------------- |
+| Unit / integration | Vitest (mocked Fetch/XHR)                                       |
+| Hardening          | `npm run test:hardening`                                        |
+| Node smoke         | `npm run test:node-smoke` (ESM import; CJS when `dist/` exists) |
+| Browser            | `npm run test:browser` (Playwright + local test server)         |
+
+Browser tests cover real Fetch, XHR upload/download progress, and user abort. Edge runtimes are not CI-tested; use Fetch-only transports when XHR is unavailable.
 
 ## Current limitations (future phases)
 
