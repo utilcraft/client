@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>UtilCraft browser harness</title>
+  </head>
+  <body>
+    <script type="module">
+      import { createApi, HttpError } from '/dist/index.js';
+      globalThis.__uc = { createApi, HttpError };
+      globalThis.dispatchEvent(new Event('uc-ready'));
+    </script>
+  </body>
+</html>
