@@ -1,5 +1,5 @@
 import { CoreErrorCode } from '../errors/error-code';
-import { UtilCraftError } from '../errors/utilcraft-error';
+import { UcClientError } from '../errors/uc-client-error';
 
 import type {
   InterceptorHandler,
@@ -45,7 +45,7 @@ export function createInterceptorManager<T>(): InterceptorManager<T> {
         try {
           current = await handler(current);
         } catch (cause) {
-          throw new UtilCraftError('Interceptor handler failed', {
+          throw new UcClientError('Interceptor handler failed', {
             code: CoreErrorCode.INTERCEPTOR_FAILED,
             cause,
           });

@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  UcClientError,
   CoreErrorCode,
-  UtilCraftError,
-  isUtilCraftError,
+  isUcClientError,
 } from '../../../src/core/errors';
 
-describe('UtilCraftError', () => {
+describe('UcClientError', () => {
   it('constructs with message, code, and name', () => {
-    const error = new UtilCraftError('Something went wrong', {
+    const error = new UcClientError('Something went wrong', {
       code: CoreErrorCode.VALIDATION_FAILED,
     });
 
     expect(error.message).toBe('Something went wrong');
     expect(error.code).toBe(CoreErrorCode.VALIDATION_FAILED);
-    expect(error.name).toBe('UtilCraftError');
+    expect(error.name).toBe('UcClientError');
   });
 
   it('stores optional details', () => {
     const details = { field: 'timeout' };
-    const error = new UtilCraftError('Invalid', {
+    const error = new UcClientError('Invalid', {
       code: CoreErrorCode.CONFIG_INVALID,
       details,
     });
@@ -29,7 +29,7 @@ describe('UtilCraftError', () => {
 
   it('preserves cause', () => {
     const cause = new Error('root');
-    const error = new UtilCraftError('Wrapped', {
+    const error = new UcClientError('Wrapped', {
       code: CoreErrorCode.INTERCEPTOR_FAILED,
       cause,
     });
@@ -38,26 +38,26 @@ describe('UtilCraftError', () => {
   });
 
   it('inherits from Error', () => {
-    const error = new UtilCraftError('Fail', {
+    const error = new UcClientError('Fail', {
       code: CoreErrorCode.VALIDATION_FAILED,
     });
 
     expect(error).toBeInstanceOf(Error);
-    expect(error).toBeInstanceOf(UtilCraftError);
-    expect(isUtilCraftError(error)).toBe(true);
+    expect(error).toBeInstanceOf(UcClientError);
+    expect(isUcClientError(error)).toBe(true);
   });
 
   it('exposes a stack trace', () => {
-    const error = new UtilCraftError('Fail', {
+    const error = new UcClientError('Fail', {
       code: CoreErrorCode.VALIDATION_FAILED,
     });
 
     expect(error.stack).toBeDefined();
-    expect(String(error.stack)).toContain('UtilCraftError');
+    expect(String(error.stack)).toContain('UcClientError');
   });
 
-  it('identifies non-UtilCraftError values', () => {
-    expect(isUtilCraftError(new Error('nope'))).toBe(false);
-    expect(isUtilCraftError(null)).toBe(false);
+  it('identifies non-UcClientError values', () => {
+    expect(isUcClientError(new Error('nope'))).toBe(false);
+    expect(isUcClientError(null)).toBe(false);
   });
 });

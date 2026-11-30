@@ -1,5 +1,5 @@
 import { CoreErrorCode } from '../errors/error-code';
-import { UtilCraftError } from '../errors/utilcraft-error';
+import { UcClientError } from '../errors/uc-client-error';
 
 import type { ConfigRecord, MergeOptions } from './config-types';
 
@@ -56,7 +56,7 @@ export function mergeConfig<T extends ConfigRecord>(
 }
 
 /**
- * Throws {@link UtilCraftError} when any listed key is missing or undefined.
+ * Throws {@link UcClientError} when any listed key is missing or undefined.
  */
 export function validateRequired<T extends ConfigRecord>(
   config: T,
@@ -72,7 +72,7 @@ export function validateRequired<T extends ConfigRecord>(
   }
 
   if (missing.length > 0) {
-    throw new UtilCraftError(`Invalid ${label}`, {
+    throw new UcClientError(`Invalid ${label}`, {
       code: CoreErrorCode.CONFIG_INVALID,
       details: { missing },
     });
@@ -84,7 +84,7 @@ export function assertPlainObject(
   field: string,
 ): asserts value is ConfigRecord {
   if (!isPlainObject(value)) {
-    throw new UtilCraftError(`Expected plain object for ${field}`, {
+    throw new UcClientError(`Expected plain object for ${field}`, {
       code: CoreErrorCode.VALIDATION_FAILED,
       details: { field, received: typeof value },
     });

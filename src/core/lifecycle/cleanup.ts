@@ -1,5 +1,5 @@
 import { CoreErrorCode } from '../errors/error-code';
-import { UtilCraftError } from '../errors/utilcraft-error';
+import { UcClientError } from '../errors/uc-client-error';
 
 export type CleanupFn = () => void | Promise<void>;
 
@@ -26,7 +26,7 @@ export function createCleanupRegistry(): CleanupRegistry {
 
     register(fn: CleanupFn): () => void {
       if (disposed) {
-        throw new UtilCraftError(
+        throw new UcClientError(
           'Cannot register cleanup on a disposed registry',
           {
             code: CoreErrorCode.VALIDATION_FAILED,
@@ -60,7 +60,7 @@ export function createCleanupRegistry(): CleanupRegistry {
         try {
           await fn();
         } catch (cause) {
-          throw new UtilCraftError('Cleanup callback failed', {
+          throw new UcClientError('Cleanup callback failed', {
             code: CoreErrorCode.CLEANUP_FAILED,
             cause,
           });

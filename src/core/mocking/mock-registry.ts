@@ -1,5 +1,5 @@
 import { CoreErrorCode } from '../errors/error-code';
-import { UtilCraftError } from '../errors/utilcraft-error';
+import { UcClientError } from '../errors/uc-client-error';
 
 import type { MockRegistryOptions } from './mock-options';
 import type { MockRegistration, MockRegistry } from './mock-types';
@@ -35,7 +35,7 @@ export function createMockRegistry<THandler>(
       const duplicate = registrations.has(registrationId);
 
       if (duplicate && !allowDuplicateIds) {
-        throw new UtilCraftError('Mock registration id already exists', {
+        throw new UcClientError('Mock registration id already exists', {
           code: CoreErrorCode.MOCK_DUPLICATE,
           details: { id: registrationId },
         });

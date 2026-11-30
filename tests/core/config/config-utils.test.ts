@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CoreErrorCode, UtilCraftError } from '../../../src/core/errors';
+import { UcClientError, CoreErrorCode } from '../../../src/core/errors';
 import {
   applyDefaults,
   assertPlainObject,
@@ -49,7 +49,7 @@ describe('config utilities', () => {
         'baseUrl',
         'token',
       ]),
-    ).toThrow(UtilCraftError);
+    ).toThrow(UcClientError);
 
     try {
       validateRequired({} as ClientConfig, ['baseUrl']);
@@ -59,7 +59,7 @@ describe('config utilities', () => {
   });
 
   it('asserts plain objects', () => {
-    expect(() => assertPlainObject([], 'opts')).toThrow(UtilCraftError);
+    expect(() => assertPlainObject([], 'opts')).toThrow(UcClientError);
     expect(() => assertPlainObject({ ok: true }, 'opts')).not.toThrow();
   });
 

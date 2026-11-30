@@ -62,7 +62,7 @@ describe('createInterceptorManager', () => {
     await expect(manager.run(3)).resolves.toBe(3);
   });
 
-  it('wraps handler errors as UtilCraftError', async () => {
+  it('wraps handler errors as UcClientError', async () => {
     const manager = createInterceptorManager<void>();
     manager.use(() => {
       throw new Error('boom');

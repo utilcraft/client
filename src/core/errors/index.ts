@@ -3,7 +3,7 @@ export {
   type CoreErrorCode as CoreErrorCodeType,
 } from './error-code';
 export {
-  UtilCraftError,
-  type UtilCraftErrorOptions,
-  isUtilCraftError,
-} from './utilcraft-error';
+  UcClientError,
+  type UcClientErrorOptions,
+  isUcClientError,
+} from './uc-client-error';
