@@ -11,7 +11,25 @@ export const UTILCRAFT_CLIENT_VERSION = '0.2.0';
 export {
   CoreErrorCode,
   type CoreErrorCodeType,
-  UtilCraftError,
-  type UtilCraftErrorOptions,
-  isUtilCraftError,
+  UcClientError,
+  type UcClientErrorOptions,
+  isUcClientError,
 } from './core/errors';
+
+export {
+  createApi,
+  ApiClient,
+  HttpError,
+  HttpErrorCode,
+  type HttpErrorCodeType,
+  NetworkError,
+  TimeoutError,
+  type HttpErrorOptions,
+  type NetworkErrorOptions,
+  type TimeoutErrorOptions,
+  type CreateApiConfig,
+  type HttpRequestConfig,
+  type HttpResponse,
+  type QueryParams,
+  type ResponseType,
+} from './http';
