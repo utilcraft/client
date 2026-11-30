@@ -17,5 +17,6 @@ export function normalizeApiConfig(
     validateStatus: config.validateStatus ?? DEFAULT_VALIDATE_STATUS,
     transport: config.transport ?? 'auto',
     adapter: config.adapter,
+    mock: config.mock ?? {},
   };
 }

@@ -2,6 +2,7 @@ import { HttpError } from '../errors/http-error';
 import { HttpErrorCode } from '../errors/http-error-codes';
 import { NetworkError } from '../errors/network-error';
 import { TimeoutError } from '../errors/timeout-error';
+import { CoreErrorCode } from '../../core/errors/error-code';
 import { UcClientError } from '../../core/errors/uc-client-error';
 import type { NormalizedApiConfig } from '../config/api-config';
 import {
@@ -23,7 +24,16 @@ import type {
   HttpResponse,
 } from '../request/request-types';
 import { parseResponse } from '../response/parse-response';
-import type { HttpAdapterRequest } from '../transport/adapter-types';
+import {
+  createHttpMockExecutor,
+  throwMockNetworkError,
+  type HttpMockExecutor,
+} from '../mock/http-mock-manager';
+import type { HttpMockManager, HttpMockRequest } from '../mock/mock-types';
+import type {
+  AdapterHttpResponse,
+  HttpAdapterRequest,
+} from '../transport/adapter-types';
 import { getBuiltInAdapter } from '../transport/execute-http-transport';
 import { selectTransport } from '../transport/transport-selector';
 
@@ -42,11 +52,18 @@ export class ApiClient {
 
   readonly interceptors: HttpInterceptors;
 
+  readonly mock: HttpMockManager;
+
+  private readonly mockExecutor: HttpMockExecutor;
+
   constructor(config: NormalizedApiConfig) {
     this.config = config;
     const internals = createHttpInterceptors();
     this.interceptorInternals = internals;
     this.interceptors = internals;
+    const mock = createHttpMockExecutor(config.mock);
+    this.mockExecutor = mock;
+    this.mock = mock.manager;
   }
 
   async request<T>(config: HttpRequestConfig): Promise<HttpResponse<T>> {
@@ -198,8 +215,31 @@ export class ApiClient {
         }),
       );
 
+    const mockRequest: HttpMockRequest = {
+      method,
+      url,
+      headers,
+      data: config.data,
+      responseType,
+    };
+
     try {
-      const transportResponse = await adapter.execute(adapterRequest);
+      let transportResponse: AdapterHttpResponse;
+
+      const mockExecution = await this.mockExecutor.tryExecute(
+        mockRequest,
+        signalHandle.signal,
+      );
+
+      if (mockExecution?.kind === 'network') {
+        throwMockNetworkError(url);
+      }
+
+      if (mockExecution?.kind === 'response') {
+        transportResponse = mockExecution.adapter;
+      } else {
+        transportResponse = await adapter.execute(adapterRequest);
+      }
 
       const parsed = await parseResponse<T>(
         transportResponse,
@@ -244,6 +284,12 @@ export class ApiClient {
         return error;
       }
       if (error instanceof HttpError) {
+        return error;
+      }
+      if (
+        error instanceof UcClientError &&
+        error.code === CoreErrorCode.MOCK_NOT_FOUND
+      ) {
         return error;
       }
       if (
