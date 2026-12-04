@@ -4,6 +4,8 @@ import type {
   HttpTransport,
 } from '../transport/adapter-types';
 
+import type { HttpBodyFormat } from './body-format';
+
 export type { HttpProgressEvent } from '../transport/adapter-types';
 
 export type HttpMethod =
@@ -11,6 +13,8 @@ export type HttpMethod =
 
 export type ResponseType =
   'json' | 'text' | 'blob' | 'arrayBuffer' | 'response';
+
+export type { HttpBodyFormat } from './body-format';
 
 export type QueryParamValue = string | number | boolean | null | undefined;
 
@@ -25,6 +29,8 @@ export interface HttpRequestConfig {
   headers?: HeadersInit;
   params?: QueryParams;
   data?: unknown;
+  /** Explicit request body encoding. Plain objects default to JSON when omitted. */
+  bodyFormat?: HttpBodyFormat;
   timeout?: number;
   signal?: AbortSignal;
   responseType?: ResponseType;

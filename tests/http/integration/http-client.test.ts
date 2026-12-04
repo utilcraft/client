@@ -60,4 +60,59 @@ describe('HTTP client integration', () => {
     expect(response.headers.get('X-Test')).toBe('1');
     expect(response.data).toEqual({ ok: true });
   });
+
+  it('applies bodyFormat when serializing the request body', async () => {
+    const fetchMock = installFetchMock(
+      () =>
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
+
+    await api.post(
+      '/login',
+      { user: 'jane', pass: 'secret' },
+      { bodyFormat: 'url-encoded' },
+    );
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.body).toBeInstanceOf(URLSearchParams);
+    expect(String(init.body)).toBe('user=jane&pass=secret');
+    const headers = new Headers(init.headers);
+    expect(headers.get('Content-Type')).toBe(
+      'application/x-www-form-urlencoded;charset=UTF-8',
+    );
+  });
+
+  it('does not override a caller-supplied url-encoded Content-Type', async () => {
+    const fetchMock = installFetchMock(
+      () =>
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+
+    const api = createHttpClient({ baseURL: 'https://api.example.com' });
+
+    await api.post(
+      '/login',
+      { user: 'jane' },
+      {
+        bodyFormat: 'url-encoded',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      },
+    );
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const headers = new Headers(init.headers);
+    expect(headers.get('Content-Type')).toBe(
+      'application/x-www-form-urlencoded',
+    );
+  });
 });

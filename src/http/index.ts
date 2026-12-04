@@ -11,6 +11,7 @@ export {
 } from './errors';
 export type { CreateHttpClientConfig } from './config/api-config';
 export type {
+  HttpBodyFormat,
   HttpMethod,
   HttpProgressEvent,
   HttpRequestConfig,
@@ -18,6 +19,20 @@ export type {
   QueryParams,
   ResponseType,
 } from './request/request-types';
+export {
+  objectToFormData,
+  objectToURLSearchParams,
+  toFormData,
+  toURLSearchParams,
+} from './request/serialize-body';
+export type {
+  ToFormDataArrayFormat,
+  ToFormDataNullHandling,
+  ToFormDataOptions,
+  ToURLSearchParamsArrayFormat,
+  ToURLSearchParamsNullHandling,
+  ToURLSearchParamsOptions,
+} from './request/serialize-body';
 export type {
   AdapterHttpResponse,
   HttpAdapter,

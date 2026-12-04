@@ -177,7 +177,9 @@ export class HttpClient {
 
     let body: BodyInit | undefined;
     if (isBodyMethod(method) && config.data !== undefined) {
-      const serialized = serializeBody(config.data);
+      const serialized = serializeBody(config.data, {
+        bodyFormat: config.bodyFormat,
+      });
       body = serialized.body;
       if (
         serialized.contentType &&
