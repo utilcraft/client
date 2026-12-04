@@ -58,7 +58,11 @@ describe('xhrHttpAdapter', () => {
       vi.fn(() => xhr),
     );
 
-    const progress: number[] = [];
+    const snapshots: Array<{
+      percentage?: number;
+      speed: number;
+      estimatedRemaining?: number;
+    }> = [];
     await xhrHttpAdapter.execute({
       url: 'https://example.com/upload',
       method: 'POST',
@@ -66,13 +70,56 @@ describe('xhrHttpAdapter', () => {
       signal: new AbortController().signal,
       responseType: 'text',
       onUploadProgress: (event) => {
-        if (event.percentage !== undefined) {
-          progress.push(event.percentage);
-        }
+        snapshots.push({
+          percentage: event.percentage,
+          speed: event.speed,
+          estimatedRemaining: event.estimatedRemaining,
+        });
       },
     });
 
-    expect(progress).toEqual([50]);
+    expect(snapshots[0]?.percentage).toBe(50);
+    expect(snapshots[0]?.speed).toBeGreaterThanOrEqual(0);
+    expect(snapshots[0]?.estimatedRemaining).toBeGreaterThan(0);
+  });
+
+  it('mirrors download progress fields for upload and download handlers', async () => {
+    installXhrMock();
+    const xhr = new MockXMLHttpRequest();
+    xhr.responseText = 'ok';
+    xhr.response = 'ok';
+    xhr.send.mockImplementation(() => {
+      xhr.upload.onprogress?.({
+        lengthComputable: false,
+        loaded: 12,
+        total: 0,
+      } as ProgressEvent);
+      xhr.onprogress?.({
+        lengthComputable: true,
+        loaded: 30,
+        total: 60,
+      } as ProgressEvent);
+      queueMicrotask(() => xhr.onload?.());
+    });
+    vi.stubGlobal('XMLHttpRequest', vi.fn(() => xhr));
+
+    const uploadEvents: Array<{ total?: number }> = [];
+    const downloadEvents: Array<{ total?: number }> = [];
+
+    await xhrHttpAdapter.execute({
+      url: 'https://example.com/upload',
+      method: 'POST',
+      headers: new Headers(),
+      signal: new AbortController().signal,
+      responseType: 'text',
+      onUploadProgress: (event) =>
+        uploadEvents.push({ total: event.total }),
+      onDownloadProgress: (event) =>
+        downloadEvents.push({ total: event.total }),
+    });
+
+    expect(uploadEvents[0]?.total).toBeUndefined();
+    expect(downloadEvents[0]?.total).toBe(60);
   });
 
   it('rejects status 0 as a network failure', async () => {

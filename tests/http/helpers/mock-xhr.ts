@@ -8,7 +8,9 @@ export class MockXMLHttpRequest {
   open = vi.fn();
   send = vi.fn();
   setRequestHeader = vi.fn();
-  abort = vi.fn();
+  abort = vi.fn(() => {
+    queueMicrotask(() => this.onabort?.());
+  });
 
   status = 200;
   statusText = 'OK';
@@ -20,6 +22,7 @@ export class MockXMLHttpRequest {
 
   upload = {
     onprogress: null as ((event: ProgressEvent) => void) | null,
+    onload: null as ((event: ProgressEvent) => void) | null,
   };
 
   onprogress: ((event: ProgressEvent) => void) | null = null;

@@ -6,7 +6,10 @@ import type {
   HttpAdapter,
   HttpAdapterRequest,
 } from './adapter-types';
-import { invokeProgressHandler } from './progress-utils';
+import {
+  createProgressMetricsState,
+  invokeProgressHandler,
+} from './progress-utils';
 
 function getXMLHttpRequestCtor(): typeof XMLHttpRequest {
   const ctor = (globalThis as { XMLHttpRequest?: typeof XMLHttpRequest })
@@ -146,6 +149,7 @@ export const xhrHttpAdapter: HttpAdapter = {
       const cleanup = (): void => {
         request.signal.removeEventListener('abort', onAbort);
         xhr.upload.onprogress = null;
+        xhr.upload.onload = null;
         xhr.onprogress = null;
         xhr.onload = null;
         xhr.onerror = null;
@@ -167,14 +171,26 @@ export const xhrHttpAdapter: HttpAdapter = {
       xhr.responseType = xhrResponseTypeForParse(request.responseType);
 
       if (request.onUploadProgress) {
-        xhr.upload.onprogress = (event) => {
-          invokeProgressHandler(request.onUploadProgress, event);
+        const uploadMetrics = createProgressMetricsState();
+        const dispatchUploadProgress = (event: ProgressEvent): void => {
+          invokeProgressHandler(
+            request.onUploadProgress,
+            event,
+            uploadMetrics,
+          );
         };
+        xhr.upload.onprogress = dispatchUploadProgress;
+        xhr.upload.onload = dispatchUploadProgress;
       }
 
       if (request.onDownloadProgress) {
+        const downloadMetrics = createProgressMetricsState();
         xhr.onprogress = (event) => {
-          invokeProgressHandler(request.onDownloadProgress, event);
+          invokeProgressHandler(
+            request.onDownloadProgress,
+            event,
+            downloadMetrics,
+          );
         };
       }
 

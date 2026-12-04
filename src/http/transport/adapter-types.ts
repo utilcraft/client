@@ -1,9 +1,24 @@
 import type { HttpMethod, ResponseType } from '../request/request-types';
 
+/**
+ * Normalized upload or download progress from XHR `ProgressEvent`s.
+ * Percent and ETA are omitted when the runtime cannot compute them.
+ */
 export interface HttpProgressEvent {
+  /** Bytes transferred so far. */
   loaded: number;
+  /** Total bytes when `lengthComputable` is true. */
   total?: number;
+  /** Progress in percent when total size is known and greater than zero. */
   percentage?: number;
+  /** Alias of {@link HttpProgressEvent.percentage}. */
+  percent?: number;
+  /** Average transfer speed in bytes per second since the transfer started. */
+  speed: number;
+  /** Elapsed time in seconds since the transfer started. */
+  elapsed: number;
+  /** Estimated seconds until completion when total is known and speed is positive. */
+  estimatedRemaining?: number;
   lengthComputable: boolean;
 }
 
