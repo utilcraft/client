@@ -167,7 +167,24 @@ Array query parameters are serialized using repeated query keys.
 
 ### Request Bodies
 
-JSON objects are serialized automatically.
+Serialization runs **once** in the HTTP client (`serializeBody`) before Fetch, XHR, or custom adapters run. Adapters receive final `BodyInit` values and must not re-serialize.
+
+#### Default serialization (`bodyFormat` omitted)
+
+| Input | Wire body | Content-Type when not overridden |
+|-------|-----------|----------------------------------|
+| `undefined` / `null` | none | — |
+| Plain object or array | JSON string | `application/json` |
+| `FormData` | native instance | omitted (runtime sets multipart boundary) |
+| `URLSearchParams` | native instance | `application/x-www-form-urlencoded;charset=UTF-8` |
+| `string` (auto / `raw`) | as-is | omitted (set `bodyFormat: 'text'` or a header yourself) |
+| `Blob`, binary, streams | native | omitted |
+
+`GET`, `HEAD`, and `OPTIONS` never send a body even if `data` is set on `request()`.
+
+Explicit `bodyFormat` values: `json`, `form-data`, `url-encoded`, `text`, `raw`. User `Content-Type` headers always win over automatic values. Never set `Content-Type: multipart/form-data` manually for `FormData`.
+
+#### 1. JSON POST (default)
 
 ```ts
 await api.post('/users', {
@@ -176,16 +193,95 @@ await api.post('/users', {
 });
 ```
 
-Supported request body types include:
+#### 2. Native FormData
 
-- JSON objects
-- Strings
-- FormData
-- Blob
-- ArrayBuffer
-- URLSearchParams
+```ts
+const form = new FormData();
+form.append('file', file);
+await api.post('/upload', form);
+```
 
-FormData is passed to the transport without manually setting its multipart `Content-Type` header. The browser generates the appropriate multipart boundary.
+#### 3. Object to FormData (`toFormData` or `bodyFormat: 'form-data'`)
+
+Build `FormData` from plain objects with `toFormData()` (bracket notation for nesting and indexed arrays), or post with `bodyFormat: 'form-data'`:
+
+```ts
+import { createHttpClient, toFormData } from '@utilcraft/client';
+
+const formData = toFormData({
+  name: 'John',
+  profile: { city: 'Mumbai' },
+  tags: ['admin', 'developer'],
+});
+
+const api = createHttpClient({ baseURL: 'https://api.example.com' });
+await api.post('/upload', formData);
+// equivalent: api.post('/upload', { ... }, { bodyFormat: 'form-data' });
+```
+
+#### 4. URL-encoded POST (`bodyFormat: 'url-encoded'` or `toURLSearchParams`)
+
+Build `URLSearchParams` from plain objects with `toURLSearchParams()` (bracket notation for nested objects, repeated keys for arrays), pass an existing `URLSearchParams` instance as the body, or use `bodyFormat: 'url-encoded'`:
+
+```ts
+import { createHttpClient, toURLSearchParams } from '@utilcraft/client';
+
+const body = toURLSearchParams({
+  grant_type: 'password',
+  username: 'john',
+  password: 'secret',
+});
+// grant_type=password&username=john&password=secret
+
+const api = createHttpClient({ baseURL: 'https://api.example.com' });
+await api.post('/auth/token', body);
+await api.post(
+  '/auth/token',
+  { grant_type: 'password', username: 'john', password: 'secret' },
+  { bodyFormat: 'url-encoded' },
+);
+
+const params = new URLSearchParams();
+params.append('grant_type', 'password');
+await api.post('/auth/token', params);
+```
+
+Nested objects and arrays:
+
+```ts
+toURLSearchParams({
+  name: 'John Doe',
+  tags: ['admin', 'developer'],
+  profile: { city: 'Mumbai' },
+}).toString();
+// name=John+Doe&tags=admin&tags=developer&profile%5Bcity%5D=Mumbai
+```
+
+`null` and `undefined` fields are omitted by default. FormData, Blob, and File values cannot be URL-encoded. The client sets `Content-Type: application/x-www-form-urlencoded;charset=UTF-8` unless you supply a compatible header.
+
+#### 5. Native URLSearchParams (auto url-encoded)
+
+```ts
+const params = new URLSearchParams({ q: 'typescript' });
+await api.post('/search', params);
+```
+
+#### 6. Text body
+
+```ts
+await api.put('/notes/1', 'Plain text content', {
+  bodyFormat: 'text',
+});
+// Content-Type: text/plain;charset=UTF-8
+```
+
+#### 7. Raw body (Blob, binary, string without text Content-Type)
+
+```ts
+await api.post('/files', blob, { bodyFormat: 'raw' });
+```
+
+Request interceptors run **before** serialization; they may change `data`, `bodyFormat`, or headers. Mock matchers use pre-serialization `data` (logical payload). Mock **history** stores URLs (with sensitive query redaction), not request bodies.
 
 ### Response Types
 
@@ -363,23 +459,33 @@ const response = await api.post('/files', formData, {
       loaded: progress.loaded,
       total: progress.total,
       percentage: progress.percentage,
+      speed: progress.speed,
+      elapsed: progress.elapsed,
+      estimatedRemaining: progress.estimatedRemaining,
     });
   },
 });
 ```
 
-Progress events expose:
+Progress events (`HttpProgressEvent`) expose:
 
 | Property | Description |
 |---|---|
 | `loaded` | Bytes transferred |
-| `total` | Total bytes, when computable |
-| `percentage` | Progress percentage, when computable |
-| `lengthComputable` | Whether the total size is known |
+| `total` | Total bytes when `lengthComputable` is true |
+| `percentage` / `percent` | Progress percent when total size is known and greater than zero |
+| `speed` | Average bytes per second since the transfer started |
+| `elapsed` | Elapsed seconds since the transfer started |
+| `estimatedRemaining` | Estimated seconds left when total is known and `speed` is positive |
+| `lengthComputable` | Whether the runtime reported a total size |
+
+Percent and ETA are never invented when totals are unknown. Speed uses elapsed time and bytes transferred only.
 
 Progress callbacks receive normalized events rather than raw browser events.
 
 Callback exceptions do not interrupt transport execution.
+
+URL-encoded bodies (`bodyFormat: 'url-encoded'`) use the same progress semantics when `onUploadProgress` is set.
 
 **Important:** Do not manually set `Content-Type: multipart/form-data` when sending FormData. The browser must generate the multipart boundary.
 
@@ -399,7 +505,7 @@ const response = await api.get('/files/report', {
 });
 ```
 
-Download progress is provided through XHR events. Fetch download progress is not currently implemented.
+Download progress uses the same `HttpProgressEvent` shape. Fetch does not report upload or download byte progress; requesting progress with `transport: 'fetch'` fails with `TRANSPORT_UNSUPPORTED` instead of synthetic events.
 
 ## Cancellation and Timeouts
 

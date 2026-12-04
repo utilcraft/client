@@ -65,10 +65,25 @@ await api.get('/users', {
 
 ## Request body
 
-Plain objects are JSON-serialized with `Content-Type: application/json`. `FormData`,
-`Blob`, `URLSearchParams`, strings, and binary types are passed through without
-JSON encoding. `Content-Type` is not set for `FormData` so the runtime can set the
-multipart boundary.
+Use `data` for the payload and optional `bodyFormat` to control encoding:
+
+| `bodyFormat` | Input | Content-Type (when not overridden) |
+|--------------|-------|-------------------------------------|
+| *(default)* | Plain object or array | `application/json` |
+| `json` | Plain object or array | `application/json` |
+| `form-data` | `FormData` or plain object (`toFormData`) | omitted (multipart boundary) |
+| `url-encoded` | `URLSearchParams` or plain object (`toURLSearchParams`) | `application/x-www-form-urlencoded;charset=UTF-8` |
+| `text` | string | `text/plain;charset=UTF-8` |
+| `raw` | `Blob`, `FormData`, `URLSearchParams`, streams, binary, string | omitted |
+
+Plain objects are **not** auto-converted to `FormData` when they contain `File`/`Blob`
+fields; set `bodyFormat: 'form-data'` explicitly. Serialization runs once in the client
+before Fetch, XHR, or custom adapters execute.
+
+**Interceptors** may change `data`, `bodyFormat`, or headers before serialization.
+**Mocks** match on pre-serialization `data`; **history** records metadata and sanitized URLs
+only (no request bodies). Nesting beyond 64 bracket levels in `toFormData` / `toURLSearchParams`
+is rejected.
 
 ## Response parsing
 
@@ -185,11 +200,14 @@ formData.append('file', file);
 await api.post('/files', formData, {
   onUploadProgress(progress) {
     if (progress.percentage !== undefined) {
-      console.log(`${progress.percentage}%`);
+      console.log(`${progress.percentage}% at ${progress.speed} B/s`);
     }
   },
 });
 ```
+
+`bodyFormat: 'url-encoded'` uploads use the same progress pipeline when combined
+with `onUploadProgress` (auto mode selects XHR in browsers).
 
 ### Download progress (XHR)
 
@@ -197,14 +215,28 @@ await api.post('/files', formData, {
 await api.get('/files/report.pdf', {
   responseType: 'blob',
   onDownloadProgress(progress) {
-    console.log(progress.loaded, progress.total);
+    console.log(progress.loaded, progress.total, progress.estimatedRemaining);
   },
 });
 ```
 
-Progress callbacks receive `HttpProgressEvent`: `loaded`, optional `total` and
-`percentage`, and `lengthComputable`. Values are not invented when the browser cannot
-compute totals.
+Progress callbacks receive `HttpProgressEvent`:
+
+| Field | Notes |
+| ----- | ----- |
+| `loaded` | Bytes so far |
+| `total` | Present when `lengthComputable` |
+| `percentage` / `percent` | Only when total is known and &gt; 0 |
+| `speed` | Bytes per second (average since start) |
+| `elapsed` | Seconds since start |
+| `estimatedRemaining` | Seconds when total known and `speed` &gt; 0 |
+| `lengthComputable` | From native `ProgressEvent` |
+
+XHR reports upload progress from `upload.onprogress` and a final `upload.onload`
+event. Percent and ETA are never synthesized from wall-clock guesses.
+
+Fetch does not expose byte-level progress; do not expect `onUploadProgress` with
+`transport: 'fetch'`.
 
 Callback exceptions are ignored so UI handlers cannot fail the request.
 

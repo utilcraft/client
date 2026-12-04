@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- HTTP request `bodyFormat` (`json`, `form-data`, `url-encoded`, `text`, `raw`), `toFormData()` and `toURLSearchParams()` (bracket notation; URL-encoded arrays repeat keys by default), and deprecated `objectToFormData` / `objectToURLSearchParams` aliases.
+- XHR upload completion progress via `upload.onload`; metrics never fabricate percent or ETA without a computable total.
+- Serialization nesting guard (max depth 64) for `toFormData` / `toURLSearchParams`; Phase 7 integration report at `docs/architecture/phase7-integration-report.md`.
 - HTTP client via `createHttpClient()` with native Fetch transport.
 - HTTP methods: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, and generic `request`.
 - URL resolution, query serialization, JSON and native body types.
@@ -35,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fetch and XHR transport adapters behind a shared adapter interface.
 - Automatic transport selection (`auto`, `fetch`, `xhr`).
-- Upload and download progress via XHR (`HttpProgressEvent`).
+- Upload and download progress via XHR (`HttpProgressEvent` with `speed`, `elapsed`, optional `estimatedRemaining`, and `percent` alias).
 - Optional custom `HttpAdapter` on `createHttpClient` / per request.
 - Runtime capability detection without module-init browser globals.
 
