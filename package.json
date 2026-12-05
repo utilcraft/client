@@ -1,6 +1,6 @@
 {
   "name": "@utilcraft/client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A lightweight, TypeScript-first, multi-protocol communication toolkit for frontend and backend applications.",
   "type": "module",
   "license": "MIT",
