@@ -27,6 +27,7 @@ Additional protocol clients are planned, including GraphQL, WebSocket, gRPC, and
 ## Features
 
 - **HTTP Client** — Type-safe requests with all common HTTP methods.
+- **Request Body Formats** — JSON, `FormData`, URL-encoded, text, and raw via `bodyFormat` and `toFormData` / `toURLSearchParams`.
 - **Multiple Transports** — Native Fetch by default, XHR when browser progress reporting is required.
 - **Interceptors** — Asynchronous request, response, and error interceptors.
 - **Upload and Download Progress** — Normalized progress events through XHR.
@@ -165,142 +166,196 @@ const response = await api.get<User[]>('/users', {
 
 Array query parameters are serialized using repeated query keys.
 
-### Request Bodies
+### Request body serialization
 
-Serialization runs **once** in the HTTP client (`serializeBody`) before Fetch, XHR, or custom adapters run. Adapters receive final `BodyInit` values and must not re-serialize.
+Serialization runs **once** in the HTTP client before Fetch, XHR, or custom adapters run. Adapters receive final `BodyInit` values.
 
-#### Default serialization (`bodyFormat` omitted)
+| `bodyFormat` (or auto) | Typical `data` | Wire body | Content-Type when not overridden |
+|------------------------|----------------|-----------|----------------------------------|
+| auto → `json` | plain object / array | JSON string | `application/json` |
+| auto → `form-data` | `FormData` | native | omitted (runtime multipart boundary) |
+| auto → `url-encoded` | `URLSearchParams` | native | `application/x-www-form-urlencoded;charset=UTF-8` |
+| auto → `raw` | string, `Blob`, binary | native | omitted |
+| `json` | object / array | JSON string | `application/json` |
+| `form-data` | `FormData` or object | native or `toFormData()` | omitted |
+| `url-encoded` | `URLSearchParams` or object | native or `toURLSearchParams()` | url-encoded charset |
+| `text` | string | string | `text/plain;charset=UTF-8` |
+| `raw` | native raw types | pass-through | omitted |
 
-| Input | Wire body | Content-Type when not overridden |
-|-------|-----------|----------------------------------|
-| `undefined` / `null` | none | — |
-| Plain object or array | JSON string | `application/json` |
-| `FormData` | native instance | omitted (runtime sets multipart boundary) |
-| `URLSearchParams` | native instance | `application/x-www-form-urlencoded;charset=UTF-8` |
-| `string` (auto / `raw`) | as-is | omitted (set `bodyFormat: 'text'` or a header yourself) |
-| `Blob`, binary, streams | native | omitted |
+`GET`, `HEAD`, and `OPTIONS` never send a body, even if `data` is set on `request()`. User `Content-Type` headers always win. Do not set `multipart/form-data` manually for `FormData`.
 
-`GET`, `HEAD`, and `OPTIONS` never send a body even if `data` is set on `request()`.
+#### Which pattern should I use?
 
-Explicit `bodyFormat` values: `json`, `form-data`, `url-encoded`, `text`, `raw`. User `Content-Type` headers always win over automatic values. Never set `Content-Type: multipart/form-data` manually for `FormData`.
+| Goal | Call |
+|------|------|
+| List / filter with query string | `api.get(url, { params })` |
+| JSON REST API | `api.post(url, { ... })` |
+| File upload | native `FormData`, or `bodyFormat: 'form-data'`, or `toFormData()` |
+| OAuth / form POST | `bodyFormat: 'url-encoded'`, `toURLSearchParams()`, or native `URLSearchParams` |
+| Plain text | `bodyFormat: 'text'` |
+| Binary / custom bytes | `bodyFormat: 'raw'` |
+| Upload progress (browser) | `onUploadProgress` on POST/PUT/PATCH (auto XHR) |
 
-#### 1. JSON POST (default)
+Request interceptors run **before** serialization and may change `data`, `bodyFormat`, or headers. Mocks match pre-serialization `data`. Mock history records metadata and sanitized URLs only—not request bodies.
+
+### API calling examples
+
+All examples assume `const api = createHttpClient({ baseURL: 'https://api.example.com' })` and return `HttpResponse<T>` with `data`, `status`, `headers`, and `url`.
+
+#### Read operations
 
 ```ts
-await api.post('/users', {
+// Single resource
+const user = await api.get<User>('/users/1');
+
+// Collection with query parameters (arrays → repeated keys)
+const users = await api.get<User[]>('/users', {
+  params: { page: 1, limit: 20, tags: ['admin', 'dev'] },
+});
+
+// HEAD / OPTIONS
+await api.head('/users/1');
+await api.options('/users');
+```
+
+#### JSON create and update
+
+```ts
+// POST — JSON by default
+const created = await api.post<User>('/users', {
   name: 'Alice',
-  active: true,
+  email: 'alice@example.com',
+});
+
+// PUT / PATCH
+await api.put('/users/1', { name: 'Alice Updated' });
+await api.patch('/users/1', { name: 'Alice' });
+
+// JSON array body
+await api.post('/users/bulk', [{ name: 'A' }, { name: 'B' }]);
+
+// Explicit json format
+await api.post('/users', { name: 'Alice' }, { bodyFormat: 'json' });
+```
+
+#### DELETE and generic `request()`
+
+```ts
+await api.delete('/users/1');
+
+// DELETE with a body (when the API requires it)
+await api.request({
+  method: 'DELETE',
+  url: '/users/bulk',
+  data: { ids: [1, 2, 3] },
+});
+
+await api.request<User>({
+  method: 'GET',
+  url: '/users/1',
+  params: { include: 'profile' },
+  timeout: 5000,
 });
 ```
 
-#### 2. Native FormData
+#### Headers and authentication
 
 ```ts
-const form = new FormData();
-form.append('file', file);
-await api.post('/upload', form);
+await api.post('/users', { name: 'Alice' }, {
+  headers: {
+    Authorization: 'Bearer eyJ...',
+    'Content-Type': 'application/vnd.api+json', // overrides auto JSON type
+  },
+});
+
+await api.get('/users', {
+  validateStatus: (status) => status >= 200 && status < 400,
+});
 ```
 
-#### 3. Object to FormData (`toFormData` or `bodyFormat: 'form-data'`)
-
-Build `FormData` from plain objects with `toFormData()` (bracket notation for nesting and indexed arrays), or post with `bodyFormat: 'form-data'`:
+#### FormData and file uploads
 
 ```ts
-import { createHttpClient, toFormData } from '@utilcraft/client';
+import { toFormData } from '@utilcraft/client';
 
-const formData = toFormData({
+// Native FormData (do not set multipart Content-Type yourself)
+const form = new FormData();
+form.append('file', file);
+form.append('title', 'Report');
+await api.post<UploadResult>('/upload', form);
+
+// Build FormData from a plain object
+await api.post('/upload', toFormData({
   name: 'John',
   profile: { city: 'Mumbai' },
   tags: ['admin', 'developer'],
-});
+}));
 
-const api = createHttpClient({ baseURL: 'https://api.example.com' });
-await api.post('/upload', formData);
-// equivalent: api.post('/upload', { ... }, { bodyFormat: 'form-data' });
+// Equivalent: client builds FormData
+await api.post('/upload', {
+  name: 'John',
+  profile: { city: 'Mumbai' },
+  file: blobOrFile,
+}, { bodyFormat: 'form-data' });
 ```
 
-#### 4. URL-encoded POST (`bodyFormat: 'url-encoded'` or `toURLSearchParams`)
-
-Build `URLSearchParams` from plain objects with `toURLSearchParams()` (bracket notation for nested objects, repeated keys for arrays), pass an existing `URLSearchParams` instance as the body, or use `bodyFormat: 'url-encoded'`:
+#### URL-encoded bodies (login, OAuth token, HTML forms)
 
 ```ts
-import { createHttpClient, toURLSearchParams } from '@utilcraft/client';
+import { toURLSearchParams } from '@utilcraft/client';
 
-const body = toURLSearchParams({
+// From object via bodyFormat
+await api.post<TokenResponse>('/auth/token', {
   grant_type: 'password',
   username: 'john',
   password: 'secret',
-});
-// grant_type=password&username=john&password=secret
+}, { bodyFormat: 'url-encoded' });
 
-const api = createHttpClient({ baseURL: 'https://api.example.com' });
-await api.post('/auth/token', body);
-await api.post(
-  '/auth/token',
-  { grant_type: 'password', username: 'john', password: 'secret' },
-  { bodyFormat: 'url-encoded' },
-);
+// Pre-built URLSearchParams helper or native instance
+await api.post('/auth/token', toURLSearchParams({
+  grant_type: 'password',
+  username: 'john',
+  password: 'secret',
+}));
 
 const params = new URLSearchParams();
 params.append('grant_type', 'password');
 await api.post('/auth/token', params);
+
+await api.post('/search', new URLSearchParams({ q: 'typescript' }));
 ```
 
-Nested objects and arrays:
+Nested fields use bracket keys; arrays default to repeated keys (`tags=a&tags=b`). `null` / `undefined` are omitted by default.
+
+#### Text and raw bodies
 
 ```ts
-toURLSearchParams({
-  name: 'John Doe',
-  tags: ['admin', 'developer'],
-  profile: { city: 'Mumbai' },
-}).toString();
-// name=John+Doe&tags=admin&tags=developer&profile%5Bcity%5D=Mumbai
-```
+await api.put('/notes/1', 'Plain text content', { bodyFormat: 'text' });
 
-`null` and `undefined` fields are omitted by default. FormData, Blob, and File values cannot be URL-encoded. The client sets `Content-Type: application/x-www-form-urlencoded;charset=UTF-8` unless you supply a compatible header.
-
-#### 5. Native URLSearchParams (auto url-encoded)
-
-```ts
-const params = new URLSearchParams({ q: 'typescript' });
-await api.post('/search', params);
-```
-
-#### 6. Text body
-
-```ts
-await api.put('/notes/1', 'Plain text content', {
-  bodyFormat: 'text',
-});
-// Content-Type: text/plain;charset=UTF-8
-```
-
-#### 7. Raw body (Blob, binary, string without text Content-Type)
-
-```ts
 await api.post('/files', blob, { bodyFormat: 'raw' });
+await api.post('/hook', 'raw-bytes', { bodyFormat: 'raw' });
 ```
 
-Request interceptors run **before** serialization; they may change `data`, `bodyFormat`, or headers. Mock matchers use pre-serialization `data` (logical payload). Mock **history** stores URLs (with sensitive query redaction), not request bodies.
+### Response types
 
-### Response Types
-
-The HTTP client supports the following response types:
-
-| Response type | Result |
-|---|---|
-| `json` | Parsed JSON |
-| `text` | Text |
-| `blob` | Blob |
-| `arrayBuffer` | ArrayBuffer |
-| `response` | Native Response, supported by Fetch transport |
-
-Example:
+| `responseType` | Result |
+|----------------|--------|
+| `json` (default) | Parsed JSON |
+| `text` | String |
+| `blob` | `Blob` |
+| `arrayBuffer` | `ArrayBuffer` |
+| `response` | Native `Response` (Fetch transport only) |
 
 ```ts
-const response = await api.get<Blob>('/files/report', {
-  responseType: 'blob',
-});
+const json = await api.get<User>('/users/1');
+
+const text = await api.get('/health', { responseType: 'text' });
+
+const file = await api.get<Blob>('/files/report.pdf', { responseType: 'blob' });
+
+const buf = await api.get<ArrayBuffer>('/files/bin', { responseType: 'arrayBuffer' });
+
+const native = await api.get('/proxy', { responseType: 'response' });
 ```
 
 Responses follow the typed `HttpResponse<T>` contract.
@@ -970,6 +1025,8 @@ The package provides both ESM and CommonJS builds, along with TypeScript declara
 ```ts
 import {
   createHttpClient,
+  toFormData,
+  toURLSearchParams,
   UcClientError,
   CoreErrorCode,
   isUcClientError,
@@ -978,6 +1035,13 @@ import {
   TimeoutError,
 } from '@utilcraft/client';
 ```
+
+Request body helpers and encoding:
+
+- `HttpBodyFormat` — `'json' | 'form-data' | 'url-encoded' | 'text' | 'raw'`
+- `toFormData`, `ToFormDataOptions`
+- `toURLSearchParams`, `ToURLSearchParamsOptions`
+- Deprecated aliases: `objectToFormData`, `objectToURLSearchParams`
 
 ### HTTP Types
 
@@ -1009,7 +1073,6 @@ Additional documentation:
 
 - [HTTP Client Documentation](./docs/http/README.md)
 - [Shared Core Architecture](./docs/architecture/shared-core.md)
-- [Phase 6 Audit](./docs/architecture/phase6-audit.md)
 
 ## Development
 
@@ -1073,6 +1136,7 @@ UtilCraft Client is being developed as a multi-protocol communication toolkit.
 - [x] HTTP Adapters and Runtime-Aware Transports
 - [x] HTTP Mocking
 - [x] HTTP Production Hardening
+- [x] HTTP Request Body Serialization (`bodyFormat`, `toFormData`, `toURLSearchParams`, progress metrics)
 
 ### Upcoming Protocols
 
